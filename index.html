@@ -1,0 +1,148 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Cousins Cup handicaps</title>
+<meta name="claude:search" content="A golf handicap tracker for a family golf trip. Players log 9 or 18 hole rounds, see a handicap estimate based on the World Handicap System, a trip countdown and reminders to play. Styled like a paper scorecard.">
+<style>
+:root{--bg:#e9efe6;--card:#fff;--ink:#14301f;--mute:#566b5d;--line:#b9c9bc;--flag:#c4322b;--on:#fff;color-scheme:light}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0f1c15;--card:#182a20;--ink:#e8f0e9;--mute:#9db3a4;--line:#35503f;--flag:#ff7a6e;--on:#14301f;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#0f1c15;--card:#182a20;--ink:#e8f0e9;--mute:#9db3a4;--line:#35503f;--flag:#ff7a6e;--on:#14301f;color-scheme:dark}
+:root{box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}*{box-sizing:inherit}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,sans-serif}
+main{max-width:34rem;margin:auto;padding:16px}
+h1,h2,.big{font-family:Georgia,serif;margin:0}h2{font-size:1.2rem;margin:24px 0 8px}
+.big{font-size:4rem;line-height:1.1;color:var(--flag)}
+section.box{background:var(--card);border:1px solid var(--line);padding:12px;margin-top:8px}
+label{display:block;font-size:.85rem;color:var(--mute);margin-top:8px}
+input,select,button{font:inherit;width:100%;padding:9px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+button{background:var(--ink);color:var(--bg);margin-top:10px;cursor:pointer}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+table{width:100%;border-collapse:collapse;background:var(--card)}td,th{border:1px solid var(--line);padding:6px;text-align:left}
+td button{margin:0;padding:2px 8px;width:auto}
+.nudge{color:var(--flag);font-size:.85rem}small{color:var(--mute)}
+</style>
+<main>
+<h1>Cousins Cup</h1>
+<div class="big" id="count">–</div><div id="tripLabel">Set the trip date below.</div>
+<p id="status"><small>Connecting…</small></p>
+<h2>Standings</h2><table id="board"></table>
+
+<h2>Post a round</h2>
+<section class="box">
+<label>Player<select id="who"></select></label>
+<div class="two"><label>Date<input id="date" type="date"></label><label>Holes<select id="holes"><option>18</option><option>9</option></select></label></div>
+<label>Course<input id="course"></label>
+<div class="two"><label>Course rating (for holes played)<input id="rating" type="number" step="0.1"></label><label>Slope<input id="slope" type="number" min="55" max="155"></label></div>
+<label>Total score<input id="score" type="number"></label>
+<details><summary>Hole by hole (applies net double bogey, more accurate)</summary>
+<label>Pars, separated by spaces<input id="pars"></label><label>Stroke index of each hole<input id="si"></label><label>Your strokes on each hole<input id="strokes"></label></details>
+<label>PCC (usually 0)<input id="pcc" type="number" value="0" min="-1" max="3"></label>
+<button id="post">Post round</button>
+</section>
+
+<h2>Recent rounds</h2><table id="rounds"></table>
+
+<h2>Players and trip</h2>
+<section class="box">
+<label>New player<input id="name"></label><button id="add">Add player</button>
+<label>Trip date<input id="trip" type="date"></label><button id="saveTrip">Save trip date</button>
+</section>
+
+<h2>Phone reminders</h2>
+<section class="box">This page can’t send notifications itself. Add the reminders to your calendar and your phone will alert you every two weeks until the trip.
+<button id="ics">Download calendar reminders</button></section>
+<p><small>An unofficial estimate, not a GHIN Handicap Index. It can’t calculate the daily playing conditions adjustment or committee changes.</small></p>
+</main>
+<script>
+const $=i=>document.getElementById(i),KEY='cousinsCup';
+let data={players:{},rounds:{},meta:{}},db=null;
+const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
+const days=(a,b)=>Math.round((Date.parse(b)-Date.parse(a))/864e5);
+const r1=x=>Math.round(x*10)/10;
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+function fromDiffs(d){
+ const l=d.slice(-20).sort((a,b)=>a-b),n=l.length;if(n<3)return null;
+ const [k,adj]=n==3?[1,-2]:n==4?[1,-1]:n==5?[1,0]:n==6?[2,-1]:n<9?[2,0]:n<12?[3,0]:n<15?[4,0]:n<17?[5,0]:n<19?[6,0]:n<20?[7,0]:[8,0];
+ return r1(l.slice(0,k).reduce((a,b)=>a+b,0)/k+adj);
+}
+function calc(pid){
+ const rs=Object.values(data.rounds).filter(r=>r.player==pid).sort((a,b)=>a.date.localeCompare(b.date));
+ let diffs=[],hist=[],hi=null,low=null;
+ for(const r of rs){
+  const nine=r.holes==9,base=113/r.slope*(r.score-r.rating-(nine?r.pcc/2:r.pcc));
+  const d=r1(nine?base+(hi==null?base:.52*hi+1.197):base);
+  if(hi!=null&&hi-d>=7){const cut=hi-d>=10?2:1;diffs=diffs.map((x,i)=>i>=diffs.length-19?x-cut:x);diffs.push(d-cut)}else diffs.push(d);
+  r.diff=d;let n=fromDiffs(diffs);
+  if(n!=null){
+   if(diffs.length>=20){const past=hist.filter(h=>days(h.date,r.date)<=365).map(h=>h.hi);low=past.length?Math.min(...past):null;
+    if(low!=null&&n-low>3)n=r1(low+Math.min(3+(n-low-3)/2,5))}
+   n=Math.min(n,54);hist.push({date:r.date,hi:n})}
+  hi=n;
+ }
+ return{hi,rs};
+}
+function render(){
+ const t=data.meta.date,left=t?days(today(),t):null;
+ $('count').textContent=left==null?'–':Math.max(left,0);
+ $('tripLabel').textContent=t?(left>0?'days until the golf trip on '+t:'Trip time!'):'Set the trip date below.';
+ if(t&&document.activeElement!=$('trip'))$('trip').value=t;
+ const ps=Object.entries(data.players).map(([id,p])=>({id,name:p.name,...calc(id)})).sort((a,b)=>(a.hi??99)-(b.hi??99));
+ $('board').innerHTML='<tr><th>Player</th><th>Index</th></tr>'+(ps.map(p=>{
+  const last=p.rs.at(-1),age=last?days(last.date,today()):null;
+  let msg=!last?'Post your first round.':age>=14?`${age} days since your last round. Go play${left>0?` before the trip (${left} days)`:''}.`:'';
+  if(p.hi==null&&last)msg=`Post ${3-p.rs.length} more to get an index. `+msg;
+  return`<tr><td>${esc(p.name)}<div class="nudge">${msg}</div></td><td>${p.hi==null?'–':p.hi<0?'+'+-p.hi:p.hi.toFixed(1)}</td></tr>`}).join('')||'<tr><td colspan=2>Add your cousins below.</td></tr>');
+ const v=$('who').value;$('who').innerHTML=ps.map(p=>`<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('');if(data.players[v])$('who').value=v;
+ $('rounds').innerHTML=Object.entries(data.rounds).sort((a,b)=>b[1].date.localeCompare(a[1].date)).slice(0,20).map(([id,r])=>`<tr><td>${esc(data.players[r.player]?.name||'?')}, ${esc(r.date)}<br><small>${esc(r.course)}, ${+r.holes} holes</small></td><td>${+r.score}<br><small>diff ${esc(r.diff??'')}</small></td><td><button data-id="${esc(id)}" aria-label="Delete round">✕</button></td></tr>`).join('')||'<tr><td>No rounds yet.</td></tr>';
+}
+async function save(col,id,val){
+ try{
+  if(db){const ref=db.doc(col+'/'+id);val?await ref.set(val):await ref.delete()}
+  val?data[col][id]=val:delete data[col][id];
+  if(col=='meta')data.meta=val;
+  if(!db)try{localStorage.setItem(KEY,JSON.stringify(data))}catch(e){}
+  render();return true;
+ }catch(e){$('status').textContent='Couldn’t save. Ask the app owner to give you edit access.';return false}
+}
+const id=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const say=m=>{$('status').textContent=m};
+$('add').onclick=async()=>{const n=$('name').value.trim();if(n&&await save('players',id(),{name:n}))$('name').value=''};
+$('saveTrip').onclick=()=>$('trip').value&&save('meta','trip',{date:$('trip').value});
+$('rounds').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.textContent=='✕'){b.textContent='Delete?'}else save('rounds',b.dataset.id,null)};
+$('post').onclick=async()=>{
+ const player=$('who').value,holes=+$('holes').value,rating=+$('rating').value,slope=+$('slope').value,date=$('date').value;
+ let score=+$('score').value;
+ const list=i=>$(i).value.trim().split(/[\s,]+/).filter(Boolean).map(Number);
+ const pars=list('pars'),si=list('si'),st=list('strokes');
+ if(pars.length||st.length){
+  if([pars,si,st].some(a=>a.length!=holes||a.some(x=>!(x>0))))return say(`Enter ${holes} numbers in each hole-by-hole box.`);
+  const hi=calc(player).hi,par=pars.reduce((a,b)=>a+b);
+  const ch=hi==null?null:Math.round((holes==9?hi/2:hi)*slope/113+rating-par);
+  const rank=[...si].sort((a,b)=>a-b);
+  score=st.reduce((sum,s,i)=>{const extra=ch==null?3:Math.floor(ch/holes)+(rank.indexOf(si[i])<((ch%holes)+holes)%holes?1:0);return sum+Math.min(s,pars[i]+2+extra)},0);
+ }
+ if(!player||!date||date>today()||!rating||!(slope>=55&&slope<=155)||!score)return say('Check player, date (not in the future), rating, slope (55–155) and score.');
+ if(await save('rounds',id(),{player,date,holes,rating,slope,score,course:$('course').value.trim(),pcc:+$('pcc').value||0})){
+  say('Round posted.');['score','strokes'].forEach(i=>$(i).value='')}
+};
+let dl=null;
+$('ics').onclick=async()=>{
+ const t=data.meta.date;if(!t||t<=today())return say('Save a future trip date first.');
+ const f=s=>s.replace(/-/g,''),ev=(u,d,title,extra)=>`BEGIN:VEVENT\r\nUID:${u}@cousinscup\r\nDTSTAMP:${f(today())}T000000Z\r\nDTSTART:${f(d)}T090000\r\nDURATION:PT30M\r\nSUMMARY:${title}\r\n${extra}BEGIN:VALARM\r\nACTION:DISPLAY\r\nDESCRIPTION:${title}\r\nTRIGGER:PT0S\r\nEND:VALARM\r\nEND:VEVENT\r\n`;
+ const ics='BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//cousins//cup//EN\r\n'+ev('play',today(),'Play a round and post your score for the golf trip',`RRULE:FREQ=WEEKLY;INTERVAL=2;UNTIL=${f(t)}T000000\r\n`)+ev('trip',t,'Golf trip','')+'END:VCALENDAR\r\n';
+ try{await dl.save({filename:'golf-trip-reminders.ics',data:ics})}catch(e){say('The file wasn’t saved.')}
+};
+$('date').value=today();render();
+(async()=>{
+ const c=window.claude;
+ dl=c?await c.use('downloads'):null;if(!dl)$('ics').disabled=true;
+})();
+(async()=>{
+ db=window.claude?await window.claude.use('db'):null;
+ if(!db){try{data=JSON.parse(localStorage.getItem(KEY))||data}catch(e){}say('Saved on this device only, not shared.');return render()}
+ say('Shared with everyone who has access.');
+ for(const col of['players','rounds','meta'])db.collection(col).onSnapshot(s=>{
+  const o={};s.docs.forEach(d=>o[d.id]={...d.data()});
+  data[col]=col=='meta'?o.trip||{}:o;render()},()=>say('Couldn’t load shared scores.'));
+})();
+</script>
