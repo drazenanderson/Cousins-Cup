@@ -37,12 +37,14 @@ td button{margin:0;padding:2px 8px;width:auto}
 <section class="box">
 <label>Player<select id="who"></select></label>
 <div class="two"><label>Date<input id="date" type="date"></label><label>Holes<select id="holes"><option>18</option><option>9</option></select></label></div>
-<label>Course<input id="course"></label>
+<label>Saved course<select id="saved"></select></label>
+<label>Course and tee<input id="course"></label>
 <div class="two"><label>Course rating (for holes played)<input id="rating" type="number" step="0.1"></label><label>Slope<input id="slope" type="number" min="55" max="155"></label></div>
 <label>Total score<input id="score" type="number"></label>
 <details><summary>Hole by hole (applies net double bogey, more accurate)</summary>
 <label>Pars, separated by spaces<input id="pars"></label><label>Stroke index of each hole<input id="si"></label><label>Your strokes on each hole<input id="strokes"></label></details>
 <label>PCC (usually 0)<input id="pcc" type="number" value="0" min="-1" max="3"></label>
+<button id="saveCourse">Save this course for everyone</button>
 <button id="post">Post round</button>
 </section>
 
@@ -65,7 +67,7 @@ td button{margin:0;padding:2px 8px;width:auto}
 <script>
 const sb=supabase.createClient('https://xqufqsevbroludehkbfw.supabase.co','sb_publishable_gr8WxpEWn3PTKVr3Sb04IQ_Nv7uDHFO');
 const $=i=>document.getElementById(i);
-let data={players:{},rounds:{},meta:{}};
+let data={players:{},rounds:{},meta:{},courses:{}};
 const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
 const days=(a,b)=>Math.round((Date.parse(b)-Date.parse(a))/864e5);
 const r1=x=>Math.round(x*10)/10;
@@ -92,6 +94,9 @@ function calc(pid){
  return{hi,rs};
 }
 function render(){
+ const pick=$('saved').value;
+ $('saved').innerHTML='<option value="">New course</option>'+Object.values(data.courses).sort((a,b)=>a.name.localeCompare(b.name)).map(c=>`<option value="${esc(c.id)}">${esc(c.name)} (${+c.holes} holes)</option>`).join('');
+ if(data.courses[pick])$('saved').value=pick;
  const t=data.meta.date,left=t?days(today(),t):null;
  $('count').textContent=left==null?'–':Math.max(left,0);
  $('tripLabel').textContent=t?(left>0?'days until the golf trip on '+t:'Trip time!'):'Set the trip date below.';
@@ -113,14 +118,25 @@ async function save(col,id,val){
  await load();return true;
 }
 async function load(){
- const names=['players','rounds','trip'];
+ const names=['players','rounds','trip','courses'];
  const res=await Promise.all(names.map(n=>sb.from(n).select('*')));
  const bad=res.find(r=>r.error);if(bad)return say('Couldn’t load: '+bad.error.message);
- const [p,r,t]=res.map(x=>Object.fromEntries(x.data.map(row=>[row.id,row])));
- data={players:p,rounds:r,meta:t.trip||{}};render();
+ const [p,r,t,c]=res.map(x=>Object.fromEntries(x.data.map(row=>[row.id,row])));
+ data={players:p,rounds:r,meta:t.trip||{},courses:c};render();
 }
 const id=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const say=m=>{$('status').textContent=m};
+$('saved').onchange=()=>{
+ const c=data.courses[$('saved').value];
+ $('course').value=c?.name||'';$('holes').value=c?.holes||18;
+ for(const k of ['rating','slope','pars','si'])$(k).value=c?.[k]??'';
+};
+$('saveCourse').onclick=async()=>{
+ const name=$('course').value.trim(),holes=+$('holes').value,rating=+$('rating').value,slope=+$('slope').value;
+ if(!name||!rating||!(slope>=55&&slope<=155))return say('Enter the course name, rating and slope first.');
+ const key=(name+'-'+holes).toLowerCase();
+ if(await save('courses',key,{name,holes,rating,slope,pars:$('pars').value.trim(),si:$('si').value.trim()})){$('saved').value=key;say('Course saved.')}
+};
 $('add').onclick=async()=>{const n=$('name').value.trim();if(n&&await save('players',id(),{name:n}))$('name').value=''};
 $('saveTrip').onclick=()=>$('trip').value&&save('meta','trip',{date:$('trip').value});
 $('rounds').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.textContent=='✕'){b.textContent='Delete?'}else save('rounds',b.dataset.id,null)};
@@ -155,7 +171,7 @@ $('signout').onclick=()=>sb.auth.signOut();
 let live=null;
 sb.auth.onAuthStateChange((event,session)=>setTimeout(()=>{
  $('login').hidden=!!session;$('app').hidden=!session;
- if(!session){if(live){sb.removeChannel(live);live=null}data={players:{},rounds:{},meta:{}};render();return say('Sign in to see scores.')}
+ if(!session){if(live){sb.removeChannel(live);live=null}data={players:{},rounds:{},meta:{},courses:{}};render();return say('Sign in to see scores.')}
  if(!live){say('');load();live=sb.channel('golf').on('postgres_changes',{event:'*',schema:'public'},load).subscribe()}
 },0));
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&live)load()});
