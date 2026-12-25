@@ -1,4 +1,5 @@
 <!doctype html>
+<html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Cousins Cup handicaps</title>
@@ -25,6 +26,11 @@ td button{margin:0;padding:2px 8px;width:auto}
 <h1>Cousins Cup</h1>
 <div class="big" id="count">–</div><div id="tripLabel">Set the trip date below.</div>
 <p id="status"><small>Connecting…</small></p>
+<section class="box" id="login">
+<label>Email<input id="email" type="email" autocomplete="username"></label>
+<label>Password<input id="pw" type="password" autocomplete="current-password"></label>
+<button id="signin">Sign in</button></section>
+<div id="app" hidden>
 <h2>Standings</h2><table id="board"></table>
 
 <h2>Post a round</h2>
@@ -51,11 +57,15 @@ td button{margin:0;padding:2px 8px;width:auto}
 <h2>Phone reminders</h2>
 <section class="box">This page can’t send notifications itself. Add the reminders to your calendar and your phone will alert you every two weeks until the trip.
 <button id="ics">Download calendar reminders</button></section>
+<button id="signout">Sign out</button>
+</div>
 <p><small>An unofficial estimate, not a GHIN Handicap Index. It can’t calculate the daily playing conditions adjustment or committee changes.</small></p>
 </main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js"></script>
 <script>
-const $=i=>document.getElementById(i),KEY='cousinsCup';
-let data={players:{},rounds:{},meta:{}},db=null;
+const sb=supabase.createClient('https://xqufqsevbroludehkbfw.supabase.co','sb_publishable_gr8WxpEWn3PTKVr3Sb04IQ_Nv7uDHFO');
+const $=i=>document.getElementById(i);
+let data={players:{},rounds:{},meta:{}};
 const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
 const days=(a,b)=>Math.round((Date.parse(b)-Date.parse(a))/864e5);
 const r1=x=>Math.round(x*10)/10;
@@ -95,14 +105,19 @@ function render(){
  const v=$('who').value;$('who').innerHTML=ps.map(p=>`<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('');if(data.players[v])$('who').value=v;
  $('rounds').innerHTML=Object.entries(data.rounds).sort((a,b)=>b[1].date.localeCompare(a[1].date)).slice(0,20).map(([id,r])=>`<tr><td>${esc(data.players[r.player]?.name||'?')}, ${esc(r.date)}<br><small>${esc(r.course)}, ${+r.holes} holes</small></td><td>${+r.score}<br><small>diff ${esc(r.diff??'')}</small></td><td><button data-id="${esc(id)}" aria-label="Delete round">✕</button></td></tr>`).join('')||'<tr><td>No rounds yet.</td></tr>';
 }
+const table=c=>c=='meta'?'trip':c;
 async function save(col,id,val){
- try{
-  if(db){const ref=db.doc(col+'/'+id);val?await ref.set(val):await ref.delete()}
-  val?data[col][id]=val:delete data[col][id];
-  if(col=='meta')data.meta=val;
-  if(!db)try{localStorage.setItem(KEY,JSON.stringify(data))}catch(e){}
-  render();return true;
- }catch(e){$('status').textContent='Couldn’t save. Ask the app owner to give you edit access.';return false}
+ const q=sb.from(table(col));
+ const {error}=val?await q.upsert({id,...val}):await q.delete().eq('id',id);
+ if(error){say('Couldn’t save: '+error.message);return false}
+ await load();return true;
+}
+async function load(){
+ const names=['players','rounds','trip'];
+ const res=await Promise.all(names.map(n=>sb.from(n).select('*')));
+ const bad=res.find(r=>r.error);if(bad)return say('Couldn’t load: '+bad.error.message);
+ const [p,r,t]=res.map(x=>Object.fromEntries(x.data.map(row=>[row.id,row])));
+ data={players:p,rounds:r,meta:t.trip||{}};render();
 }
 const id=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const say=m=>{$('status').textContent=m};
@@ -125,24 +140,24 @@ $('post').onclick=async()=>{
  if(await save('rounds',id(),{player,date,holes,rating,slope,score,course:$('course').value.trim(),pcc:+$('pcc').value||0})){
   say('Round posted.');['score','strokes'].forEach(i=>$(i).value='')}
 };
-let dl=null;
 $('ics').onclick=async()=>{
  const t=data.meta.date;if(!t||t<=today())return say('Save a future trip date first.');
  const f=s=>s.replace(/-/g,''),ev=(u,d,title,extra)=>`BEGIN:VEVENT\r\nUID:${u}@cousinscup\r\nDTSTAMP:${f(today())}T000000Z\r\nDTSTART:${f(d)}T090000\r\nDURATION:PT30M\r\nSUMMARY:${title}\r\n${extra}BEGIN:VALARM\r\nACTION:DISPLAY\r\nDESCRIPTION:${title}\r\nTRIGGER:PT0S\r\nEND:VALARM\r\nEND:VEVENT\r\n`;
  const ics='BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//cousins//cup//EN\r\n'+ev('play',today(),'Play a round and post your score for the golf trip',`RRULE:FREQ=WEEKLY;INTERVAL=2;UNTIL=${f(t)}T000000\r\n`)+ev('trip',t,'Golf trip','')+'END:VCALENDAR\r\n';
- try{await dl.save({filename:'golf-trip-reminders.ics',data:ics})}catch(e){say('The file wasn’t saved.')}
+ const link=document.createElement('a');link.href=URL.createObjectURL(new Blob([ics],{type:'text/calendar'}));link.download='golf-trip-reminders.ics';link.click();
 };
-$('date').value=today();render();
-(async()=>{
- const c=window.claude;
- dl=c?await c.use('downloads'):null;if(!dl)$('ics').disabled=true;
-})();
-(async()=>{
- db=window.claude?await window.claude.use('db'):null;
- if(!db){try{data=JSON.parse(localStorage.getItem(KEY))||data}catch(e){}say('Saved on this device only, not shared.');return render()}
- say('Shared with everyone who has access.');
- for(const col of['players','rounds','meta'])db.collection(col).onSnapshot(s=>{
-  const o={};s.docs.forEach(d=>o[d.id]={...d.data()});
-  data[col]=col=='meta'?o.trip||{}:o;render()},()=>say('Couldn’t load shared scores.'));
-})();
+$('date').value=today();
+$('signin').onclick=async()=>{
+ const {error}=await sb.auth.signInWithPassword({email:$('email').value.trim().toLowerCase(),password:$('pw').value});
+ say(error?error.message:'');
+};
+$('signout').onclick=()=>sb.auth.signOut();
+let live=null;
+sb.auth.onAuthStateChange((event,session)=>setTimeout(()=>{
+ $('login').hidden=!!session;$('app').hidden=!session;
+ if(!session){if(live){sb.removeChannel(live);live=null}data={players:{},rounds:{},meta:{}};render();return say('Sign in to see scores.')}
+ if(!live){say('');load();live=sb.channel('golf').on('postgres_changes',{event:'*',schema:'public'},load).subscribe()}
+},0));
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&live)load()});
 </script>
+</html>
