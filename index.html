@@ -2,6 +2,7 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="manifest" href="manifest.json">
 <title>Cousins Cup handicaps</title>
 <meta name="claude:search" content="A golf handicap tracker for a family golf trip. Players log 9 or 18 hole rounds, see a handicap estimate based on the World Handicap System, a trip countdown and reminders to play. Styled like a paper scorecard.">
 <style>
@@ -59,11 +60,12 @@ td button{margin:0;padding:2px 8px;width:auto}
 </section>
 
 <h2>Phone reminders</h2>
-<section class="box">This page can’t send notifications itself. Add the reminders to your calendar and your phone will alert you every two weeks until the trip.
+<section class="box">Turn on push reminders on your own phone, or add the reminders to your calendar and your phone will alert you every two weeks until the trip.
+<button id="push">Turn on push reminders for the player selected above</button>
 <button id="ics">Download calendar reminders</button></section>
 <button id="signout">Sign out</button>
 </div>
-<p><small>An unofficial estimate, not a GHIN Handicap Index. It can’t calculate the daily playing conditions adjustment or committee changes.</small></p>
+<p><small>An unofficial estimate, not a GHIN Handicap Index. It can’t calculate the daily playing conditions adjustment or committee changes. Some course data from OpenGolfAPI (opengolfapi.org), ODbL.</small></p>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js"></script>
 <script>
@@ -117,9 +119,17 @@ async function save(col,id,val){
  if(error){say('Couldn’t save: '+error.message);return false}
  await load();return true;
 }
+async function all(n){
+ let rows=[];
+ for(let from=0;;from+=1000){
+  const {data,error}=await sb.from(n).select('*').order('id').range(from,from+999);
+  if(error)return{error};
+  rows=rows.concat(data);if(data.length<1000)return{data:rows};
+ }
+}
 async function load(){
  const names=['players','rounds','trip','courses'];
- const res=await Promise.all(names.map(n=>sb.from(n).select('*')));
+ const res=await Promise.all(names.map(all));
  const bad=res.find(r=>r.error);if(bad)return say('Couldn’t load: '+bad.error.message);
  const [p,r,t,c]=res.map(x=>Object.fromEntries(x.data.map(row=>[row.id,row])));
  data={players:p,rounds:r,meta:t.trip||{},courses:c};render();
@@ -199,6 +209,20 @@ $('date').value=today();
 $('signin').onclick=async()=>{
  const {error}=await sb.auth.signInWithPassword({email:$('email').value.trim().toLowerCase(),password:$('pw').value});
  say(error?error.message:'');
+};
+const VAPID_PUBLIC_KEY='BMLTeR-tRbq8QxXVLqK887W_EY0MVDKDDUkkCYwEpOimYUNDB9lDSCoKgUXv0cep6ousn-iBMnbx64FoVZzs6XQ';
+$('push').onclick=async()=>{
+ const player=$('who').value;
+ if(!player)return say('Add or choose a player first.');
+ if(!('serviceWorker' in navigator)||!('PushManager' in window))return say('On iPhone, add this site to your Home Screen and open it from there.');
+ try{
+  if(await Notification.requestPermission()!='granted')return say('Notifications are blocked for this site.');
+  await navigator.serviceWorker.register('sw.js');
+  const reg=await navigator.serviceWorker.ready;
+  const sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:VAPID_PUBLIC_KEY});
+  const {error}=await sb.from('push_subs').upsert({id:sub.endpoint,player,sub:sub.toJSON()});
+  say(error?'Couldn’t save: '+error.message:'Reminders are on for this device.');
+ }catch(e){say('Couldn’t turn on reminders: '+e.message)}
 };
 $('signout').onclick=()=>sb.auth.signOut();
 let live=null;
