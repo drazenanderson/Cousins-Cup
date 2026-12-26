@@ -69,18 +69,27 @@ td button{width:auto;margin:0;padding:2px 9px}.nudge,#status{color:#c4322b;font-
 </main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js"></script>
 <script>
+// Connect to the Supabase project (the publishable key is safe to expose; database rules protect the data)
 const sb=supabase.createClient('https://xqufqsevbroludehkbfw.supabase.co','sb_publishable_gr8WxpEWn3PTKVr3Sb04IQ_Nv7uDHFO');
+// Shortcut for finding an element by its id
 const $=i=>document.getElementById(i);
+// In-memory copy of the database tables, keyed by row id
 let data={players:{},rounds:{},meta:{},courses:{},trip_courses:{},votes:{},trips:{},requests:{}};
+// Today’s local date as YYYY-MM-DD
 const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
+// Whole days from date a to date b
 const days=(a,b)=>Math.round((Date.parse(b)-Date.parse(a))/864e5);
+// Round to one decimal place
 const r1=x=>Math.round(x*10)/10;
+// Escape text before putting it into HTML, so user input cannot run as code
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+// Turn score differentials into an index: average the lowest few of the last 20, with small-sample adjustments
 function fromDiffs(d){
  const l=d.slice(-20).sort((a,b)=>a-b),n=l.length;if(n<3)return null;
  const [k,adj]=n==3?[1,-2]:n==4?[1,-1]:n==5?[1,0]:n==6?[2,-1]:n<9?[2,0]:n<12?[3,0]:n<15?[4,0]:n<17?[5,0]:n<19?[6,0]:n<20?[7,0]:[8,0];
  return r1(l.slice(0,k).reduce((a,b)=>a+b,0)/k+adj);
 }
+// Replay a player’s rounds in date order, applying 9-hole, exceptional score, soft/hard cap and 54.0 maximum rules
 function calc(pid){
  const rs=Object.values(data.rounds).filter(r=>r.player==pid).sort((a,b)=>a.date.localeCompare(b.date));
  let diffs=[],hist=[],hi=null,low=null;
@@ -97,10 +106,13 @@ function calc(pid){
  }
  return{hi,rs};
 }
+// Format a handicap; negative values are “plus” handicaps
 const fmt=h=>h<0?'+'+(-h).toFixed(1):(+h).toFixed(1);
+// Build a standings cell for a hand-entered GHIN or 18Birdies handicap and its entry date
 function extCell(p,k){
  return p[k]==null?'<td>–</td>':`<td>${fmt(p[k])}<br><small>${esc(p[k+'_at'].slice(5).replace('-','/')+'/'+p[k+'_at'].slice(2,4))}</small></td>`;
 }
+// Redraw the countdown, standings, player lists and recent rounds from the loaded data
 function render(){
  showTees();renderTrip();
  const t=data.meta.date,left=t?days(today(),t):null;
@@ -117,13 +129,16 @@ function render(){
  const v=$('who').value;$('who').innerHTML=ps.map(p=>`<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('');if(data.players[v])$('who').value=v;
  $('rounds').innerHTML=Object.entries(data.rounds).sort((a,b)=>b[1].date.localeCompare(a[1].date)).slice(0,20).map(([id,r])=>`<tr><td>${esc(data.players[r.player]?.name||'?')}, ${esc(r.date)}<br><small>${esc(r.course)}, ${+r.holes} holes</small></td><td>${+r.score}<br><small>diff ${esc(r.diff??'')}</small></td><td><button data-id="${esc(id)}" aria-label="Delete round">✕</button></td></tr>`).join('')||'<tr><td>No rounds yet.</td></tr>';
 }
+// The app calls the trip table “meta”; map that to its database name
 const table=c=>c=='meta'?'trip':c;
+// Add or update a row, or delete it when val is null, then reload
 async function save(col,id,val){
  const q=sb.from(table(col));
  const {error}=val?await q.upsert({id,...val}):await q.delete().eq('id',id);
  if(error){say('Couldn’t save: '+error.message);return false}
  await load();return true;
 }
+// Read every row of a table, 1,000 at a time (Supabase’s default page limit)
 async function all(n){
  let rows=[];
  for(let from=0;;from+=1000){
@@ -132,6 +147,7 @@ async function all(n){
   rows=rows.concat(data);if(data.length<1000)return{data:rows};
  }
 }
+// Fetch all tables, pick which trip to show, and redraw
 async function load(){
  const names=['players','rounds','trip','courses','trip_courses','votes','requests'];
  const res=await Promise.all(names.map(all));
@@ -142,13 +158,18 @@ async function load(){
  if(tripId!='new'&&!t[tripId])tripId=t[myTrip]?myTrip:Object.keys(t)[0]||'new';
  data.meta=t[tripId]||{};render();
 }
+// Make a short random id for new rows
 const id=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+// Show a status or error message
 const say=m=>{$('status').textContent=m};
 let picked='';
 const courseName=c=>c.name.split(' - ')[0].trim();
 const teeName=c=>c.name.split(' - ').slice(1).join(' - ')||'Standard';
+// Lowercase and strip punctuation for matching
 const norm=t=>t.toLowerCase().replace(/[^a-z0-9]/g,'');
+// Split text into two-letter chunks, used to tolerate typos
 const pairs=t=>Array.from({length:Math.max(t.length-1,0)},(_,i)=>t.slice(i,i+2));
+// Score how well a typed query matches a course name (higher is better)
 function closeness(query,name){
  const q=norm(query),n=norm(name);if(n.includes(q))return 2+q.length/n.length;
  const words=name.toLowerCase().split(/\s+/);
@@ -158,6 +179,7 @@ function closeness(query,name){
   return 2*hit/(a.length+pairs(norm(w)).length||1);
  }));
 }
+// Fill the tee dropdown for the chosen course
 function showTees(){
  const keep=$('saved').value;
  const tees=Object.values(data.courses).filter(c=>courseName(c)==picked).sort((a,b)=>b.rating-a.rating);
@@ -165,7 +187,9 @@ function showTees(){
  $('saved').innerHTML=`<option value="">${tees.length?'Choose a tee':'Pick a course first'}</option>`+tees.map(c=>`<option value="${esc(c.id)}">${esc(teeName(c))}: ${+c.rating} / ${+c.slope}${c.holes==9?', 9 holes':''}</option>`).join('');
  if(tees.some(c=>c.id==keep))$('saved').value=keep;
 }
+// Reset the fields filled in by a tee choice
 function clearTee(){$('saved').value='';for(const k of ['course','rating','slope','pars','si'])$(k).value=''}
+// Suggest up to five matching courses while typing
 $('search').oninput=()=>{
  picked='';clearTee();showTees();
  const q=$('search').value;
@@ -173,24 +197,31 @@ $('search').oninput=()=>{
  const found=norm(q).length<2?[]:names.map(n=>[closeness(q,n),n]).filter(x=>x[0]>=.4).sort((a,b)=>b[0]-a[0]).slice(0,5);
  $('matches').innerHTML=found.map(x=>`<button type="button" data-name="${esc(x[1])}">${esc(x[1])}</button>`).join('')||(norm(q).length<2?'':'<small>No match. Enter the details below.</small>');
 };
+// Choose a suggested course
 $('matches').onclick=e=>{
  const b=e.target.closest('button');if(!b)return;
  picked=b.dataset.name;$('search').value=picked;$('matches').innerHTML='';showTees();
 };
+// Choosing a tee fills in rating, slope, pars and stroke indexes
 $('saved').onchange=()=>{
  const c=data.courses[$('saved').value];if(!c)return clearTee();
  $('course').value=c.name;$('holes').value=c.holes;
  for(const k of ['rating','slope','pars','si'])$(k).value=c[k]??'';
 };
+// Save a new course and tee for everyone
 $('saveCourse').onclick=async()=>{
  const name=$('course').value.trim(),holes=+$('holes').value,rating=+$('rating').value,slope=+$('slope').value;
  if(!name||!rating||!(slope>=55&&slope<=155))return say('Enter the course name, rating and slope first.');
  const key=(name+'-'+holes).toLowerCase();
  if(await save('courses',key,{name,holes,rating,slope,pars:$('pars').value.trim(),si:$('si').value.trim()})){say('Course saved.')}
 };
+// Add a new player
 $('add').onclick=async()=>{const n=$('name').value.trim();if(n&&await save('players',id(),{name:n}))$('name').value=''};
+// Signed-in user’s email, unsaved-form flag, admin flag, trip selection and member list
 let me=null,dirty=false,isAdmin=false,myTrip=null,tripId=null,people=[];
+// Build the dropdown options listing every trip
 const tripOptions=sel=>Object.values(data.trips).map(t=>`<option value="${esc(t.id)}"${t.id==sel?' selected':''}>${esc(t.name||'Trip')}</option>`).join('');
+// Redraw the trip page: trip picker, access requests, members, lodging and course votes
 function renderTrip(){
  $('tripPick').innerHTML=tripOptions(tripId)+`<option value="new"${tripId=='new'?' selected':''}>+ New trip</option>`;
  $('requests').innerHTML=Object.values(data.requests).map(q=>`<div class="box"><b>${esc(q.name)}</b><div class="mute">${esc(q.email)}</div><select aria-label="Trip">${tripOptions(tripId)}</select><button data-ok="${esc(q.id)}">Approve</button><button data-no="${esc(q.id)}">Decline</button></div>`).join('')||'<p class="mute">No pending requests.</p>';
@@ -202,24 +233,30 @@ function renderTrip(){
  $('courses').innerHTML=Object.values(data.trip_courses).filter(c=>c.trip_id==tripId).sort((a,b)=>n(b.id)-n(a.id)).map(c=>`<div class="box"><b>${esc(c.name)}</b><div class="mute">${esc(c.note||'')}</div><button data-vote="${esc(c.id)}">${data.votes[me+'|'+c.id]?'✓ Voted':'Vote'} · ${n(c.id)}</button>${document.body.dataset.admin?`<button data-remove="${esc(c.id)}">Remove course</button>`:''}</div>`).join('')||'<p class="mute">No courses to vote on yet.</p>';
  $('courseList').innerHTML=[...new Set(Object.values(data.courses).map(courseName))].map(x=>`<option value="${esc(x)}">`).join('');
 }
+// Vote or remove a vote; admins can also remove a course (with a second tap to confirm)
 $('courses').onclick=e=>{
  const b=e.target.closest('button');if(!b)return;
  const {vote,remove}=b.dataset;
  if(remove){if(b.textContent=='Tap again to remove')save('trip_courses',remove,null);else b.textContent='Tap again to remove';return}
  const key=me+'|'+vote;save('votes',key,data.votes[key]?null:{email:me,course:vote});
 };
+// Don’t overwrite the admin’s trip form while it is being edited
 for(const k of ['tripName','trip','lodging','address','notes'])$(k).addEventListener('input',()=>dirty=true);
+// Admin: switch which trip is being viewed
 $('tripPick').onchange=()=>{tripId=$('tripPick').value;dirty=false;data.meta=data.trips[tripId]||{};render()};
+// Admin: create or update a trip
 $('saveTrip').onclick=async()=>{
  const name=$('tripName').value.trim();if(!name)return say('Give the trip a name.');
  const key=tripId=='new'?id():tripId,old=tripId;tripId=key;
  if(await save('meta',key,{name,date:$('trip').value||null,lodging:$('lodging').value.trim(),address:$('address').value.trim(),notes:$('notes').value.trim()})){dirty=false;await load();say('Trip saved.')}else tripId=old;
 };
+// Admin: add a course option for people to vote on
 $('addCourse').onclick=async()=>{
  const name=$('tcName').value.trim();if(!name)return;
  if(!data.trips[tripId])return say('Save the trip first.');
  if(await save('trip_courses',tripId+'|'+name.toLowerCase(),{trip_id:tripId,name,note:$('tcNote').value.trim()}))$('tcName').value=$('tcNote').value='';
 };
+// Admin: approve (and assign a trip) or decline an access request
 $('requests').onclick=async e=>{
  const b=e.target.closest('button');if(!b)return;
  const key=b.dataset.ok||b.dataset.no;
@@ -230,18 +267,22 @@ $('requests').onclick=async e=>{
  }
  await save('requests',key,null);
 };
+// Admin: move a member to a different trip
 $('people').onchange=async e=>{
  const {error}=await sb.from('members').update({trip_id:e.target.value||null}).eq('email',e.target.dataset.email);
  if(error)say(error.message);else load();
 };
+// Create a login for a new person, who then waits for approval
 $('signup').onclick=async()=>{
  const name=$('newName').value.trim(),email=$('email').value.trim().toLowerCase(),password=$('pw').value;
  if(!name||!email||password.length<8)return say('Enter your name, email and a password of at least 8 characters.');
  const {error}=await sb.auth.signUp({email,password,options:{data:{name}}});
  if(error)say(error.message);
 };
+// Buttons on the “waiting for approval” screen
 $('recheck').onclick=()=>location.reload();
 $('leave').onclick=()=>sb.auth.signOut();
+// After sign-in or sign-out: check membership and show the sign-in, pending or app view
 async function enter(session){
  $('login').hidden=!!session;
  me=session?.user.email||null;
@@ -260,6 +301,7 @@ async function enter(session){
  say('');await load();
  if(!live)live=sb.channel('golf').on('postgres_changes',{event:'*',schema:'public'},load).subscribe();
 }
+// Show the Home, Trip or Scores page based on the address after the #
 function route(){
  const page=['trip','scores'].includes(location.hash.slice(1))?location.hash.slice(1):'home';
  document.querySelectorAll('[data-page]').forEach(x=>x.hidden=x.dataset.page!=page);
@@ -267,7 +309,9 @@ function route(){
  scrollTo(0,0);
 }
 addEventListener('hashchange',route);route();
+// Delete a round, with a second tap to confirm
 $('rounds').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.textContent=='✕'){b.textContent='Delete?'}else save('rounds',b.dataset.id,null)};
+// Validate and post a round; hole-by-hole scores are capped at net double bogey
 $('post').onclick=async()=>{
  const player=$('who').value,holes=+$('holes').value,rating=+$('rating').value,slope=+$('slope').value,date=$('date').value;
  let score=+$('score').value;
@@ -284,18 +328,23 @@ $('post').onclick=async()=>{
  if(await save('rounds',id(),{player,date,holes,rating,slope,score,course:$('course').value.trim(),pcc:+$('pcc').value||0})){
   say('Round posted.');['score','strokes'].forEach(i=>$(i).value='');card()}
 };
+// Download calendar reminders every two weeks until the trip
 $('ics').onclick=async()=>{
  const t=data.meta.date;if(!t||t<=today())return say('Save a future trip date first.');
  const f=s=>s.replace(/-/g,''),ev=(u,d,title,extra)=>`BEGIN:VEVENT\r\nUID:${u}@cousinscup\r\nDTSTAMP:${f(today())}T000000Z\r\nDTSTART:${f(d)}T090000\r\nDURATION:PT30M\r\nSUMMARY:${title}\r\n${extra}BEGIN:VALARM\r\nACTION:DISPLAY\r\nDESCRIPTION:${title}\r\nTRIGGER:PT0S\r\nEND:VALARM\r\nEND:VEVENT\r\n`;
  const ics='BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//cousins//cup//EN\r\n'+ev('play',today(),'Play a round and post your score for the golf trip',`RRULE:FREQ=WEEKLY;INTERVAL=2;UNTIL=${f(t)}T000000\r\n`)+ev('trip',t,'Golf trip','')+'END:VCALENDAR\r\n';
  const link=document.createElement('a');link.href=URL.createObjectURL(new Blob([ics],{type:'text/calendar'}));link.download='golf-trip-reminders.ics';link.click();
 };
+// Default the round date to today
 $('date').value=today();
+// Sign in and sign out
 $('signin').onclick=async()=>{
  const {error}=await sb.auth.signInWithPassword({email:$('email').value.trim().toLowerCase(),password:$('pw').value});
  say(error?error.message:'');
 };
+// Public key for push notifications (never put the private key here)
 const VAPID_PUBLIC_KEY='BMLTeR-tRbq8QxXVLqK887W_EY0MVDKDDUkkCYwEpOimYUNDB9lDSCoKgUXv0cep6ousn-iBMnbx64FoVZzs6XQ';
+// Ask permission and register this device for push reminders for the selected player
 $('push').onclick=async()=>{
  const player=$('who').value;
  if(!player)return say('Add or choose a player first.');
@@ -309,7 +358,9 @@ $('push').onclick=async()=>{
   say(error?'Couldn’t save: '+error.message:'Reminders are on for this device.');
  }catch(e){say('Couldn’t turn on reminders: '+e.message)}
 };
+// The three editable rows on the scorecard
 const rows=[['pars','Par'],['si','SI'],['strokes','Score']];
+// Draw the front and back nine from the hidden pars, stroke index and strokes fields
 function card(){
  const n=+$('holes').value,val=Object.fromEntries(rows.map(([k])=>[k,$(k).value.trim().split(/[\s,]+/)]));
  let html='';
@@ -319,18 +370,22 @@ function card(){
  }
  $('card').innerHTML=html;totals();
 }
+// Update the Par and Score totals on the scorecard
 function totals(){
  for(const t of $('card').querySelectorAll('[data-t]')){
   const k=t.dataset.t,sum=[...t.closest('table').querySelectorAll(`[data-k=${k}]`)].reduce((a,i)=>a+(+i.value||0),0);
   t.textContent=k=='si'?'':sum||'';
  }
 }
+// Copy scorecard typing back into the hidden fields
 $('card').oninput=e=>{
  const k=e.target.dataset.k,v=[...$('card').querySelectorAll(`[data-k=${k}]`)].map(i=>+i.value||0);
  $(k).value=v.some(x=>x)?v.join(' '):'';totals();
 };
+// Redraw the scorecard when the course, tee or hole count changes
 for(const [el,ev] of [['saved','change'],['holes','change'],['search','input']])$(el).addEventListener(ev,card);
 card();
+// Save or clear a hand-entered GHIN or 18Birdies handicap
 $('extSave').onclick=async()=>{
  const player=$('extWho').value,k=$('extSource').value,raw=$('extValue').value.trim();
  const value=raw?(raw.startsWith('+')?-raw.slice(1):+raw):null;
@@ -341,11 +396,14 @@ $('extSave').onclick=async()=>{
  $('extValue').value='';await load();say(raw?'Handicap saved.':'Handicap removed.');
 };
 $('signout').onclick=()=>sb.auth.signOut();
+// Live-update subscription
 let live=null;
+// React to sign-in changes, ignoring repeat events for the same user
 let who=null;
 sb.auth.onAuthStateChange((event,session)=>setTimeout(()=>{
  const next=session?.user.id||'';if(next===who)return;who=next;enter(session);
 },0));
+// Refresh when the app comes back into view
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&live)load()});
 </script>
 </html>
