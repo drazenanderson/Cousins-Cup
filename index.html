@@ -98,8 +98,8 @@ function calc(pid){
  return{hi,rs};
 }
 const fmt=h=>h<0?'+'+(-h).toFixed(1):(+h).toFixed(1);
-function tags(p){
- return[['ghin','GHIN'],['birdies','18Birdies']].filter(([k])=>p[k]!=null).map(([k,label])=>`<div><small>${label} ${fmt(p[k])} · entered ${esc(p[k+'_at'])}</small></div>`).join('');
+function extCell(p,k){
+ return p[k]==null?'<td>–</td>':`<td>${fmt(p[k])}<br><small>${esc(p[k+'_at'].slice(5).replace('-','/')+'/'+p[k+'_at'].slice(2,4))}</small></td>`;
 }
 function render(){
  showTees();renderTrip();
@@ -108,11 +108,11 @@ function render(){
  $('tripLabel').textContent=t?(left>0?'days until the golf trip on '+t:'Trip time!'):'Trip date coming soon.';
  
  const ps=Object.entries(data.players).map(([id,p])=>({id,name:p.name,...calc(id)})).sort((a,b)=>(a.hi??99)-(b.hi??99));
- $('board').innerHTML='<tr><th>Player</th><th>Index</th></tr>'+(ps.map(p=>{
+ $('board').innerHTML='<tr><th>Player</th><th>App</th><th>GHIN</th><th>18Birdies</th></tr>'+(ps.map(p=>{
   const last=p.rs.at(-1),age=last?days(last.date,today()):null;
   let msg=!last?'Post your first round.':age>=14?`${age} days since your last round. Go play${left>0?` before the trip (${left} days)`:''}.`:'';
   if(p.hi==null&&last)msg=`Post ${3-p.rs.length} more to get an index. `+msg;
-  return`<tr><td>${esc(p.name)}<div class="nudge">${msg}</div>${tags(data.players[p.id])}</td><td>${p.hi==null?'–':p.hi<0?'+'+-p.hi:p.hi.toFixed(1)}</td></tr>`}).join('')||'<tr><td colspan=2>Add your cousins below.</td></tr>');
+  return`<tr><td>${esc(p.name)}<div class="nudge">${msg}</div></td><td>${p.hi==null?'–':p.hi<0?'+'+-p.hi:p.hi.toFixed(1)}</td>${extCell(data.players[p.id],'ghin')}${extCell(data.players[p.id],'birdies')}</tr>`}).join('')||'<tr><td colspan=4>Add your cousins below.</td></tr>');
  const ext=$('extWho').value;$('extWho').innerHTML=ps.map(p=>`<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('');if(data.players[ext])$('extWho').value=ext;
  const v=$('who').value;$('who').innerHTML=ps.map(p=>`<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('');if(data.players[v])$('who').value=v;
  $('rounds').innerHTML=Object.entries(data.rounds).sort((a,b)=>b[1].date.localeCompare(a[1].date)).slice(0,20).map(([id,r])=>`<tr><td>${esc(data.players[r.player]?.name||'?')}, ${esc(r.date)}<br><small>${esc(r.course)}, ${+r.holes} holes</small></td><td>${+r.score}<br><small>diff ${esc(r.diff??'')}</small></td><td><button data-id="${esc(id)}" aria-label="Delete round">✕</button></td></tr>`).join('')||'<tr><td>No rounds yet.</td></tr>';
