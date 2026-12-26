@@ -50,8 +50,9 @@ td button{width:auto;margin:0;padding:2px 9px}.nudge,#status{color:#c4322b;font-
 <section data-page="trip"><h1>Trip planning</h1>
 <div class="admin" hidden><label>Trip you’re viewing<select id="tripPick"></select></label></div>
 <div class="box" id="stay"></div>
+<h2>Vote for dates</h2><p class="mute">Vote for every range that works for you.</p><div id="dates"></div>
 <h2>Vote for courses</h2><p class="mute">Swipe to browse. Vote for as many as you like; tap again to remove a vote.</p><div id="courses"></div>
-<div class="admin" hidden><details class="fold"><summary>Admin: access requests and members</summary><div class="in"><div id="requests"></div><table id="people"></table></div></details><details class="fold"><summary>Admin: trip details</summary><div class="in"><label>Trip name<input id="tripName"></label><label>Trip date<input id="trip" type="date"></label><label>Where we’re staying<input id="lodging"></label><label>Address<input id="address"></label><label>Notes<textarea id="notes" rows="3"></textarea></label><button id="saveTrip">Save trip details</button></div></details><details class="fold"><summary>Admin: add or edit a course option</summary><div class="in"><label>Course name<input id="tcName" list="courseList"></label><datalist id="courseList"></datalist><div class="two"><label>Course rating (difficulty)<input id="tcRating" type="number" step="0.1"></label><label>Slope<input id="tcSlope" type="number" min="55" max="155"></label></div><label>Length in yards<input id="tcYards" type="number"></label><label>Photo<input id="tcPhoto" type="file" accept="image/jpeg,image/png,image/webp"></label><label>Note (price, tee time)<input id="tcNote"></label><button id="addCourse">Save course option</button><button id="cancelEdit">Clear form</button></div></details></div></section>
+<div class="admin" hidden><details class="fold"><summary>Admin: access requests and members</summary><div class="in"><div id="requests"></div><table id="people"></table></div></details><details class="fold"><summary>Admin: add a date range</summary><div class="in"><div class="two"><label>From<input id="dStart" type="date"></label><label>To<input id="dEnd" type="date"></label></div><button id="addDates">Add date range</button></div></details><details class="fold"><summary>Admin: trip details</summary><div class="in"><label>Trip name<input id="tripName"></label><label>Trip date<input id="trip" type="date"></label><label>Where we’re staying<input id="lodging"></label><label>Address<input id="address"></label><label>Notes<textarea id="notes" rows="3"></textarea></label><button id="saveTrip">Save trip details</button></div></details><details class="fold"><summary>Admin: add or edit a course option</summary><div class="in"><label>Course name<input id="tcName" list="courseList"></label><datalist id="courseList"></datalist><div class="two"><label>Course rating (difficulty)<input id="tcRating" type="number" step="0.1"></label><label>Slope<input id="tcSlope" type="number" min="55" max="155"></label></div><label>Length in yards<input id="tcYards" type="number"></label><label>Photo<input id="tcPhoto" type="file" accept="image/jpeg,image/png,image/webp"></label><label>Note (price, tee time)<input id="tcNote"></label><button id="addCourse">Save course option</button><button id="cancelEdit">Clear form</button></div></details></div></section>
 
 <section data-page="scores"><h1>Scores and handicaps</h1>
 <details class="fold"><summary>Cousins and standings</summary><div class="in"><table id="board"></table></div></details><details class="fold"><summary>GHIN and 18Birdies handicaps</summary><div class="in"><label>Player<select id="extWho"></select></label><div class="two"><label>Source<select id="extSource"><option value="ghin">USGA GHIN</option><option value="birdies">18Birdies</option></select></label><label>Handicap<input id="extValue" placeholder="12.4 or +1.2"></label></div><button id="extSave">Save handicap</button></div></details><details class="fold"><summary>Post a round</summary><div class="in"><label>Player<select id="who"></select></label>
@@ -66,7 +67,7 @@ td button{width:auto;margin:0;padding:2px 9px}.nudge,#status{color:#c4322b;font-
 <input type="hidden" id="pars"><input type="hidden" id="si"><input type="hidden" id="strokes"><div id="card"></div></details>
 <label>PCC (usually 0)<input id="pcc" type="number" value="0" min="-1" max="3"></label>
 <button id="saveCourse">Save this course for everyone</button>
-<button id="post">Post round</button></div></details><details class="fold"><summary>Recent rounds</summary><div class="in"><table id="rounds"></table></div></details><details class="fold"><summary>Add a player</summary><div class="in"><label>Name<input id="name"></label><button id="add">Add player</button></div></details><details class="fold"><summary>Reminders</summary><div class="in"><button id="push">Turn on push reminders for the player selected in Post a round</button><button id="ics">Download calendar reminders</button></div></details>
+<button id="post">Post round</button></div></details><details class="fold"><summary>Simulated rounds</summary><div class="in"><p class="mute">For fun: the admin approves each request, then a score is drawn from your current handicap. It never counts toward any handicap.</p><label>Player<select id="simWho"></select></label><label>Course and tee<input id="simCourse" list="simList" placeholder="Start typing"></label><datalist id="simList"></datalist><p class="mute" id="simHi"></p><button id="simAsk">Request simulation</button><table id="sims"></table></div></details><details class="fold"><summary>Recent rounds</summary><div class="in"><table id="rounds"></table></div></details><details class="fold"><summary>Add a player</summary><div class="in"><label>Name<input id="name"></label><button id="add">Add player</button></div></details><details class="fold"><summary>Reminders</summary><div class="in"><button id="push">Turn on push reminders for the player selected in Post a round</button><button id="ics">Download calendar reminders</button></div></details>
 </section>
 <button id="signout">Sign out</button>
 </div>
@@ -79,7 +80,7 @@ const sb=supabase.createClient('https://xqufqsevbroludehkbfw.supabase.co','sb_pu
 // Shortcut for finding an element by its id
 const $=i=>document.getElementById(i);
 // In-memory copy of the database tables, keyed by row id
-let data={players:{},rounds:{},meta:{},courses:{},trip_courses:{},votes:{},trips:{},requests:{}};
+let data={players:{},rounds:{},meta:{},courses:{},trip_courses:{},votes:{},trips:{},requests:{},date_options:{},date_votes:{},sim_requests:{}};
 // Today’s local date as YYYY-MM-DD
 const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
 // Whole days from date a to date b
@@ -119,7 +120,7 @@ function extCell(p,k){
 }
 // Redraw the countdown, standings, player lists and recent rounds from the loaded data
 function render(){
- showTees();renderTrip();
+ showTees();renderTrip();renderDates();renderSims();
  const t=data.meta.date,left=t?days(today(),t):null;
  $('count').textContent=left==null?'–':Math.max(left,0);
  $('tripLabel').textContent=t?(left>0?'days until the golf trip on '+t:'Trip time!'):'Trip date coming soon.';
@@ -154,11 +155,11 @@ async function all(n){
 }
 // Fetch all tables, pick which trip to show, and redraw
 async function load(){
- const names=['players','rounds','trip','courses','trip_courses','votes','requests'];
+ const names=['players','rounds','trip','courses','trip_courses','votes','requests','date_options','date_votes','sim_requests'];
  const res=await Promise.all(names.map(all));
  const bad=res.find(r=>r.error);if(bad)return say('Couldn’t load: '+bad.error.message);
- const [p,r,t,c,tc,v,q]=res.map(x=>Object.fromEntries(x.data.map(row=>[row.id,row])));
- data={players:p,rounds:r,trips:t,courses:c,trip_courses:tc,votes:v,requests:q,meta:{}};
+ const [p,r,t,c,tc,v,q,dopt,dv,sim]=res.map(x=>Object.fromEntries(x.data.map(row=>[row.id,row])));
+ data={players:p,rounds:r,trips:t,courses:c,trip_courses:tc,votes:v,requests:q,meta:{},date_options:dopt,date_votes:dv,sim_requests:sim};
  if(isAdmin){const m=await sb.from('members').select('email,trip_id').order('email');people=m.data||[]}
  if(tripId!='new'&&!t[tripId])tripId=t[myTrip]?myTrip:Object.keys(t)[0]||'new';
  data.meta=t[tripId]||{};render();
@@ -331,7 +332,7 @@ async function enter(session){
  $('pending').hidden=!session||!!m;$('app').hidden=!m;document.querySelector('nav').hidden=!m;
  document.querySelectorAll('.admin').forEach(x=>x.hidden=!isAdmin);
  if(isAdmin)document.body.dataset.admin='1';else delete document.body.dataset.admin;
- if(!m){if(live){sb.removeChannel(live);live=null}tripId=null;people=[];data={players:{},rounds:{},meta:{},courses:{},trip_courses:{},votes:{},trips:{},requests:{}};render();return say(session?'':'Sign in to continue.')}
+ if(!m){if(live){sb.removeChannel(live);live=null}tripId=null;people=[];data={players:{},rounds:{},meta:{},courses:{},trip_courses:{},votes:{},trips:{},requests:{},date_options:{},date_votes:{},sim_requests:{}};render();return say(session?'':'Sign in to continue.')}
  say('');await load();
  if(!live)live=sb.channel('golf').on('postgres_changes',{event:'*',schema:'public'},load).subscribe();
 }
@@ -428,6 +429,86 @@ $('extSave').onclick=async()=>{
  const {error}=await sb.from('players').update({[k]:value,[k+'_at']:raw?today():null}).eq('id',player);
  if(error)return say('Couldn’t save: '+error.message);
  $('extValue').value='';await load();say(raw?'Handicap saved.':'Handicap removed.');
+};
+// Show a date as, for example, May 1
+const nice=d=>new Date(d+'T12:00').toLocaleDateString('en-US',{month:'short',day:'numeric'});
+// Draw the date ranges for the viewed trip, most votes first
+function renderDates(){
+ const votes=Object.values(data.date_votes),n=k=>votes.filter(v=>v.option==k).length;
+ $('dates').innerHTML=Object.values(data.date_options).filter(o=>o.trip_id==tripId).sort((a,b)=>n(b.id)-n(a.id)||a.starts.localeCompare(b.starts)).map(o=>`<div class="box"><b>${nice(o.starts)} to ${nice(o.ends)}, ${o.ends.slice(0,4)}</b><button data-date="${esc(o.id)}">${data.date_votes[me+'|'+o.id]?'✓ Works for me':'Vote'} · ${n(o.id)}</button>${isAdmin?`<button data-drop="${esc(o.id)}">Remove</button>`:''}</div>`).join('')||'<p class="mute">No date ranges yet.</p>';
+}
+// Add or remove your vote; admins can remove a range with a second tap
+$('dates').onclick=e=>{
+ const b=e.target.closest('button');if(!b)return;
+ const {date,drop}=b.dataset;
+ if(drop){if(b.textContent=='Tap again to remove')save('date_options',drop,null);else b.textContent='Tap again to remove';return}
+ const key=me+'|'+date;save('date_votes',key,data.date_votes[key]?null:{email:me,option:date});
+};
+// Admin: add a date range to the viewed trip
+$('addDates').onclick=async()=>{
+ const starts=$('dStart').value,ends=$('dEnd').value;
+ if(!data.trips[tripId])return say('Save the trip first.');
+ if(!starts||!ends||ends<starts)return say('Choose a start date and a later end date.');
+ if(await save('date_options',id(),{trip_id:tripId,starts,ends})){$('dStart').value=$('dEnd').value='';say('Date range added.')}
+};
+// A handicap counts as current if: GHIN entered within 30 days, else app index with a round in 90 days, else 18Birdies within 30 days
+function currentHandicap(pid){
+ const p=data.players[pid];if(!p)return null;
+ const recent=(d,max)=>d&&days(d,today())<=max;
+ if(p.ghin!=null&&recent(p.ghin_at,30))return{hi:+p.ghin,source:'GHIN'};
+ const c=calc(pid);
+ if(c.hi!=null&&recent(c.rs.at(-1)?.date,90))return{hi:c.hi,source:'App'};
+ if(p.birdies!=null&&recent(p.birdies_at,30))return{hi:+p.birdies,source:'18Birdies'};
+ return null;
+}
+// Random 18-hole score. A typical round is about 3 differential strokes worse than the index,
+// with a bell-curve spread that widens slightly for higher handicaps (an approximation)
+function simulate(hi,rating,slope){
+ const [a,b]=crypto.getRandomValues(new Uint32Array(2)).map(x=>(x+1)/4294967297);
+ const z=Math.sqrt(-2*Math.log(a))*Math.cos(2*Math.PI*b);
+ const diff=hi+3+z*Math.max(2,3+.04*hi);
+ return Math.round(rating+diff*slope/113);
+}
+// The 18-hole saved course matching what was typed
+const simPick=()=>Object.values(data.courses).find(c=>c.holes==18&&c.name==$('simCourse').value);
+// Show the handicap that would be used, and block the request without one
+function showSimHi(){
+ const h=currentHandicap($('simWho').value);
+ $('simHi').textContent=h?`Using ${h.source} handicap ${fmt(h.hi)}.`:'No current handicap. Post a recent round or update GHIN or 18Birdies first.';
+ $('simAsk').disabled=!h;
+}
+$('simWho').onchange=showSimHi;
+// Draw the simulation form and list of requests
+function renderSims(){
+ const keep=$('simWho').value;
+ $('simWho').innerHTML=Object.values(data.players).map(p=>`<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('');
+ if(data.players[keep])$('simWho').value=keep;
+ $('simList').innerHTML=Object.values(data.courses).filter(c=>c.holes==18).map(c=>`<option value="${esc(c.name)}">`).join('');
+ $('sims').innerHTML=Object.values(data.sim_requests).sort((a,b)=>b.created.localeCompare(a.created)).map(q=>`<tr><td>${esc(data.players[q.player]?.name||'?')}<br><small>${esc(q.course)}</small></td><td>${q.status=='approved'?`<b>${+q.score}</b><br><small>handicap ${fmt(q.hi)}</small>`:esc(q.status)}${isAdmin&&q.status=='pending'?`<br><button data-yes="${esc(q.id)}">Approve</button> <button data-nope="${esc(q.id)}">Reject</button>`:''}</td></tr>`).join('');
+ showSimHi();
+}
+// Request a simulated round (no score is produced until the admin approves)
+$('simAsk').onclick=async()=>{
+ const player=$('simWho').value,c=simPick();
+ if(!currentHandicap(player))return showSimHi();
+ if(!c)return say('Choose an 18-hole course and tee from the list.');
+ const {error}=await sb.from('sim_requests').insert({id:id(),email:me,player,course:c.name,rating:c.rating,slope:c.slope});
+ if(error)return say(error.message);
+ $('simCourse').value='';await load();say('Request sent to the admin.');
+};
+// Admin: approve (which generates the score once) or reject
+$('sims').onclick=async e=>{
+ const b=e.target.closest('button');if(!b)return;
+ const key=b.dataset.yes||b.dataset.nope,q=data.sim_requests[key];
+ let change={status:'rejected'};
+ if(b.dataset.yes){
+  const h=currentHandicap(q.player);
+  if(!h)return say('That player no longer has a current handicap.');
+  change={status:'approved',hi:h.hi,score:simulate(h.hi,q.rating,q.slope)};
+ }
+ b.disabled=true;
+ const {error}=await sb.from('sim_requests').update(change).eq('id',key).eq('status','pending');
+ if(error)say(error.message);else await load();
 };
 $('signout').onclick=()=>sb.auth.signOut();
 // Live-update subscription
