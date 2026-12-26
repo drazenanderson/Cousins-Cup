@@ -6,48 +6,50 @@
 <title>Cousins Cup handicaps</title>
 <meta name="claude:search" content="A golf handicap tracker for a family golf trip. Players log 9 or 18 hole rounds, see a handicap estimate based on the World Handicap System, a trip countdown and reminders to play. Styled like a paper scorecard.">
 <style>
-:root{--bg:#e9efe6;--card:#fff;--ink:#14301f;--mute:#566b5d;--line:#b9c9bc;--flag:#c4322b;--on:#fff;color-scheme:light}
-@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0f1c15;--card:#182a20;--ink:#e8f0e9;--mute:#9db3a4;--line:#35503f;--flag:#ff7a6e;--on:#14301f;color-scheme:dark}}
-:root[data-theme=dark]{--bg:#0f1c15;--card:#182a20;--ink:#e8f0e9;--mute:#9db3a4;--line:#35503f;--flag:#ff7a6e;--on:#14301f;color-scheme:dark}
-:root{box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}*{box-sizing:inherit}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,sans-serif}
-main{max-width:34rem;margin:auto;padding:16px}
-h1,h2,.big{font-family:Georgia,serif;margin:0}h2{font-size:1.2rem;margin:24px 0 8px}
-.big{font-size:4rem;line-height:1.1;color:var(--flag)}
-section.box{background:var(--card);border:1px solid var(--line);padding:12px;margin-top:8px}
-label{display:block;font-size:.85rem;color:var(--mute);margin-top:8px}
-input,select,button{font:inherit;width:100%;padding:9px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
-button{background:var(--ink);color:var(--bg);margin-top:10px;cursor:pointer}
+:root{--g:#0b3d2e;--gold:#c9a227;--bg:#f6f5f1;--card:#fff;--ink:#17251d;--mute:#5f6f66;--line:#e2e0d8;color-scheme:light}
+@media(prefers-color-scheme:dark){:root{--bg:#0d1511;--card:#16221c;--ink:#eaf1ec;--mute:#9bafa2;--line:#2b3d33;color-scheme:dark}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,sans-serif}
+nav{position:sticky;top:0;z-index:5;background:var(--g);display:flex;gap:4px;align-items:center;padding:calc(env(safe-area-inset-top,0px) + 8px) 14px 8px}
+nav b{color:#fff;font:700 1.1rem Georgia,serif;margin-right:auto}
+nav a{color:#fff;text-decoration:none;padding:6px 10px;border-bottom:2px solid transparent}nav a[aria-current]{border-color:var(--gold)}
+header{background:linear-gradient(135deg,var(--g),#17664a);color:#fff;text-align:center;padding:26px 14px;border-bottom:3px solid var(--gold)}
+.big{font:700 3rem/1.1 Georgia,serif;color:var(--gold)}
+main{max-width:40rem;margin:auto;padding:12px 12px 32px}h1,h2{font-family:Georgia,serif;margin:12px 0 6px}
+.box,.fold{background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 1px 4px #0000000d;margin-top:10px}
+.box{padding:12px 14px}.fold>summary{font:700 1.02rem Georgia,serif;padding:11px 14px;cursor:pointer}.in{padding:0 14px 12px;overflow-x:auto}
+label{display:block;font-size:.8rem;color:var(--mute);margin-top:6px}
+input,select,textarea,button{font:inherit;width:100%;padding:7px 9px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink)}
+button{background:var(--g);color:#fff;border-color:var(--g);margin-top:8px;cursor:pointer;font-weight:600}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-table{width:100%;border-collapse:collapse;background:var(--card)}td,th{border:1px solid var(--line);padding:6px;text-align:left}
-td button{margin:0;padding:2px 8px;width:auto}
-.nudge{color:var(--flag);font-size:.85rem}small{color:var(--mute)}
-main{padding:10px 12px}.big{font-size:2.8rem}h2{margin:14px 0 6px}
-section.box{padding:8px 10px;border-radius:10px}label{margin-top:5px}
-input,select,button{padding:6px 8px;border-radius:7px}button{margin-top:7px}
-.fold{margin-top:8px}.fold>summary{font:700 1.05rem Georgia,serif;padding:8px 10px;background:var(--card);border:1px solid var(--line);border-radius:10px;cursor:pointer}
-td,th{padding:4px 6px}
-#card table{table-layout:fixed;margin-top:6px;font-size:.8rem}
-#card td,#card th{padding:0;text-align:center;height:28px}
-#card tr>:first-child{width:3rem}
-#card input{border:0;border-radius:0;padding:4px 0;text-align:center;-moz-appearance:textfield}
-#card input::-webkit-inner-spin-button{display:none}
-#card thead{background:var(--ink);color:var(--bg)}
+table{width:100%;border-collapse:collapse}td,th{border-bottom:1px solid var(--line);padding:5px;text-align:left}
+td button{width:auto;margin:0;padding:2px 9px}.nudge,#status{color:#c4322b;font-size:.85rem}small,.mute{color:var(--mute)}
+#card table{table-layout:fixed;margin-top:6px;font-size:.8rem}#card td,#card th{border:1px solid var(--line);padding:0;text-align:center;height:28px}
+#card tr>:first-child{width:3rem}#card input{border:0;border-radius:0;padding:4px 0;text-align:center;-moz-appearance:textfield}
+#card input::-webkit-inner-spin-button{display:none}#card thead{background:var(--g);color:#fff}
+[hidden]{display:none!important}
 </style>
+<nav hidden><b>⛳ Cousins Cup</b><a href="#home">Home</a><a href="#trip">Trip</a><a href="#scores">Scores</a></nav>
+<header><div class="big" id="count">–</div><div id="tripLabel">Sign in to see the countdown.</div></header>
 <main>
-<h1>Cousins Cup</h1>
-<div class="big" id="count">–</div><div id="tripLabel">Set the trip date below.</div>
-<p id="status"><small>Connecting…</small></p>
-<section class="box" id="login">
+<p id="status">Connecting…</p>
+<section class="box" id="login"><h2>Member sign in</h2>
 <label>Email<input id="email" type="email" autocomplete="username"></label>
 <label>Password<input id="pw" type="password" autocomplete="current-password"></label>
-<button id="signin">Sign in</button></section>
+<button id="signin">Sign in</button>
+<details><summary>New here? Request access</summary><label>Your name<input id="newName" autocomplete="name"></label><p class="mute">Enter an email and a new password above, then tap below.</p><button id="signup">Request access</button></details></section>
+<section class="box" id="pending" hidden><h2>Waiting for approval</h2><p>Your request is in. Check back after the admin approves it.</p><button id="recheck">Check again</button><button id="leave">Sign out</button></section>
 <div id="app" hidden>
-<details class="fold" open><summary>Cousins and standings</summary><table id="board"></table></details>
+<section data-page="home"><h1>Welcome to the Cousins Cup</h1>
+<div class="box">This is home base for our annual golf trip.<p><a href="#trip">Trip</a>: see where we’re staying and vote on courses.<br><a href="#scores">Scores</a>: post rounds and track your handicap before we tee off.</p></div></section>
 
-<h2>Post a round</h2>
-<section class="box">
-<label>Player<select id="who"></select></label>
+<section data-page="trip"><h1>Trip planning</h1>
+<div class="admin" hidden><label>Trip you’re viewing<select id="tripPick"></select></label></div>
+<div class="box" id="stay"></div>
+<h2>Vote for courses</h2><p class="mute">Vote for as many as you like. Tap again to remove a vote.</p><div id="courses"></div>
+<div class="admin" hidden><details class="fold"><summary>Admin: access requests and members</summary><div class="in"><div id="requests"></div><table id="people"></table></div></details><details class="fold"><summary>Admin: trip details</summary><div class="in"><label>Trip name<input id="tripName"></label><label>Trip date<input id="trip" type="date"></label><label>Where we’re staying<input id="lodging"></label><label>Address<input id="address"></label><label>Notes<textarea id="notes" rows="3"></textarea></label><button id="saveTrip">Save trip details</button></div></details><details class="fold"><summary>Admin: add a course option</summary><div class="in"><label>Course name<input id="tcName" list="courseList"></label><datalist id="courseList"></datalist><label>Note (price, distance, tee time)<input id="tcNote"></label><button id="addCourse">Add course</button></div></details></div></section>
+
+<section data-page="scores"><h1>Scores and handicaps</h1>
+<details class="fold"><summary>Cousins and standings</summary><div class="in"><table id="board"></table></div></details><details class="fold"><summary>Post a round</summary><div class="in"><label>Player<select id="who"></select></label>
 <div class="two"><label>Date<input id="date" type="date"></label><label>Holes<select id="holes"><option>18</option><option>9</option></select></label></div>
 <label>Find a course<input id="search" autocomplete="off" placeholder="Start typing"></label>
 <div id="matches"></div>
@@ -59,28 +61,17 @@ td,th{padding:4px 6px}
 <input type="hidden" id="pars"><input type="hidden" id="si"><input type="hidden" id="strokes"><div id="card"></div></details>
 <label>PCC (usually 0)<input id="pcc" type="number" value="0" min="-1" max="3"></label>
 <button id="saveCourse">Save this course for everyone</button>
-<button id="post">Post round</button>
+<button id="post">Post round</button></div></details><details class="fold"><summary>Recent rounds</summary><div class="in"><table id="rounds"></table></div></details><details class="fold"><summary>Add a player</summary><div class="in"><label>Name<input id="name"></label><button id="add">Add player</button></div></details><details class="fold"><summary>Reminders</summary><div class="in"><button id="push">Turn on push reminders for the player selected in Post a round</button><button id="ics">Download calendar reminders</button></div></details>
 </section>
-
-<details class="fold"><summary>Recent rounds</summary><table id="rounds"></table></details>
-
-<details class="fold"><summary>Players and trip</summary><section class="box">
-<label>New player<input id="name"></label><button id="add">Add player</button>
-<label>Trip date<input id="trip" type="date"></label><button id="saveTrip">Save trip date</button>
-</section></details>
-
-<details class="fold"><summary>Reminders</summary><section class="box">Turn on push reminders on your own phone, or add the reminders to your calendar and your phone will alert you every two weeks until the trip.
-<button id="push">Turn on push reminders for the player selected above</button>
-<button id="ics">Download calendar reminders</button></section></details>
 <button id="signout">Sign out</button>
 </div>
-<p><small>An unofficial estimate, not a GHIN Handicap Index. It can’t calculate the daily playing conditions adjustment or committee changes. Some course data from OpenGolfAPI (opengolfapi.org), ODbL.</small></p>
+<p><small>An unofficial estimate, not a GHIN Handicap Index. Some course data from OpenGolfAPI (opengolfapi.org), ODbL.</small></p>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js"></script>
 <script>
 const sb=supabase.createClient('https://xqufqsevbroludehkbfw.supabase.co','sb_publishable_gr8WxpEWn3PTKVr3Sb04IQ_Nv7uDHFO');
 const $=i=>document.getElementById(i);
-let data={players:{},rounds:{},meta:{},courses:{}};
+let data={players:{},rounds:{},meta:{},courses:{},trip_courses:{},votes:{},trips:{},requests:{}};
 const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
 const days=(a,b)=>Math.round((Date.parse(b)-Date.parse(a))/864e5);
 const r1=x=>Math.round(x*10)/10;
@@ -107,11 +98,11 @@ function calc(pid){
  return{hi,rs};
 }
 function render(){
- showTees();
+ showTees();renderTrip();
  const t=data.meta.date,left=t?days(today(),t):null;
  $('count').textContent=left==null?'–':Math.max(left,0);
- $('tripLabel').textContent=t?(left>0?'days until the golf trip on '+t:'Trip time!'):'Set the trip date below.';
- if(t&&document.activeElement!=$('trip'))$('trip').value=t;
+ $('tripLabel').textContent=t?(left>0?'days until the golf trip on '+t:'Trip time!'):'Trip date coming soon.';
+ 
  const ps=Object.entries(data.players).map(([id,p])=>({id,name:p.name,...calc(id)})).sort((a,b)=>(a.hi??99)-(b.hi??99));
  $('board').innerHTML='<tr><th>Player</th><th>Index</th></tr>'+(ps.map(p=>{
   const last=p.rs.at(-1),age=last?days(last.date,today()):null;
@@ -137,11 +128,14 @@ async function all(n){
  }
 }
 async function load(){
- const names=['players','rounds','trip','courses'];
+ const names=['players','rounds','trip','courses','trip_courses','votes','requests'];
  const res=await Promise.all(names.map(all));
  const bad=res.find(r=>r.error);if(bad)return say('Couldn’t load: '+bad.error.message);
- const [p,r,t,c]=res.map(x=>Object.fromEntries(x.data.map(row=>[row.id,row])));
- data={players:p,rounds:r,meta:t.trip||{},courses:c};render();
+ const [p,r,t,c,tc,v,q]=res.map(x=>Object.fromEntries(x.data.map(row=>[row.id,row])));
+ data={players:p,rounds:r,trips:t,courses:c,trip_courses:tc,votes:v,requests:q,meta:{}};
+ if(isAdmin){const m=await sb.from('members').select('email,trip_id').order('email');people=m.data||[]}
+ if(tripId!='new'&&!t[tripId])tripId=t[myTrip]?myTrip:Object.keys(t)[0]||'new';
+ data.meta=t[tripId]||{};render();
 }
 const id=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const say=m=>{$('status').textContent=m};
@@ -190,7 +184,84 @@ $('saveCourse').onclick=async()=>{
  if(await save('courses',key,{name,holes,rating,slope,pars:$('pars').value.trim(),si:$('si').value.trim()})){say('Course saved.')}
 };
 $('add').onclick=async()=>{const n=$('name').value.trim();if(n&&await save('players',id(),{name:n}))$('name').value=''};
-$('saveTrip').onclick=()=>$('trip').value&&save('meta','trip',{date:$('trip').value});
+let me=null,dirty=false,isAdmin=false,myTrip=null,tripId=null,people=[];
+const tripOptions=sel=>Object.values(data.trips).map(t=>`<option value="${esc(t.id)}"${t.id==sel?' selected':''}>${esc(t.name||'Trip')}</option>`).join('');
+function renderTrip(){
+ $('tripPick').innerHTML=tripOptions(tripId)+`<option value="new"${tripId=='new'?' selected':''}>+ New trip</option>`;
+ $('requests').innerHTML=Object.values(data.requests).map(q=>`<div class="box"><b>${esc(q.name)}</b><div class="mute">${esc(q.email)}</div><select aria-label="Trip">${tripOptions(tripId)}</select><button data-ok="${esc(q.id)}">Approve</button><button data-no="${esc(q.id)}">Decline</button></div>`).join('')||'<p class="mute">No pending requests.</p>';
+ $('people').innerHTML=people.map(p=>`<tr><td>${esc(p.email)}</td><td><select data-email="${esc(p.email)}" aria-label="Trip"><option value="">No trip</option>${tripOptions(p.trip_id)}</select></td></tr>`).join('');
+ const m=data.meta;
+ $('stay').innerHTML=m.lodging?`<h2>${esc(m.lodging)}</h2>`+(m.address?`<a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(m.address)}" target="_blank" rel="noopener">${esc(m.address)}</a>`:'')+`<p style="white-space:pre-line">${esc(m.notes||'')}</p>`:'<span class="mute">Lodging hasn’t been posted yet.</span>';
+ if(!dirty){for(const k of ['lodging','address','notes'])$(k).value=m[k]||'';$('tripName').value=m.name||'';$('trip').value=m.date||''}
+ const votes=Object.values(data.votes),n=id=>votes.filter(v=>v.course==id).length;
+ $('courses').innerHTML=Object.values(data.trip_courses).filter(c=>c.trip_id==tripId).sort((a,b)=>n(b.id)-n(a.id)).map(c=>`<div class="box"><b>${esc(c.name)}</b><div class="mute">${esc(c.note||'')}</div><button data-vote="${esc(c.id)}">${data.votes[me+'|'+c.id]?'✓ Voted':'Vote'} · ${n(c.id)}</button>${document.body.dataset.admin?`<button data-remove="${esc(c.id)}">Remove course</button>`:''}</div>`).join('')||'<p class="mute">No courses to vote on yet.</p>';
+ $('courseList').innerHTML=[...new Set(Object.values(data.courses).map(courseName))].map(x=>`<option value="${esc(x)}">`).join('');
+}
+$('courses').onclick=e=>{
+ const b=e.target.closest('button');if(!b)return;
+ const {vote,remove}=b.dataset;
+ if(remove){if(b.textContent=='Tap again to remove')save('trip_courses',remove,null);else b.textContent='Tap again to remove';return}
+ const key=me+'|'+vote;save('votes',key,data.votes[key]?null:{email:me,course:vote});
+};
+for(const k of ['tripName','trip','lodging','address','notes'])$(k).addEventListener('input',()=>dirty=true);
+$('tripPick').onchange=()=>{tripId=$('tripPick').value;dirty=false;data.meta=data.trips[tripId]||{};render()};
+$('saveTrip').onclick=async()=>{
+ const name=$('tripName').value.trim();if(!name)return say('Give the trip a name.');
+ const key=tripId=='new'?id():tripId,old=tripId;tripId=key;
+ if(await save('meta',key,{name,date:$('trip').value||null,lodging:$('lodging').value.trim(),address:$('address').value.trim(),notes:$('notes').value.trim()})){dirty=false;await load();say('Trip saved.')}else tripId=old;
+};
+$('addCourse').onclick=async()=>{
+ const name=$('tcName').value.trim();if(!name)return;
+ if(!data.trips[tripId])return say('Save the trip first.');
+ if(await save('trip_courses',tripId+'|'+name.toLowerCase(),{trip_id:tripId,name,note:$('tcNote').value.trim()}))$('tcName').value=$('tcNote').value='';
+};
+$('requests').onclick=async e=>{
+ const b=e.target.closest('button');if(!b)return;
+ const key=b.dataset.ok||b.dataset.no;
+ if(b.dataset.ok){
+  const trip_id=b.parentElement.querySelector('select').value;if(!trip_id)return say('Create a trip first.');
+  const {error}=await sb.from('members').upsert({email:data.requests[key].email,trip_id});
+  if(error)return say(error.message);
+ }
+ await save('requests',key,null);
+};
+$('people').onchange=async e=>{
+ const {error}=await sb.from('members').update({trip_id:e.target.value||null}).eq('email',e.target.dataset.email);
+ if(error)say(error.message);else load();
+};
+$('signup').onclick=async()=>{
+ const name=$('newName').value.trim(),email=$('email').value.trim().toLowerCase(),password=$('pw').value;
+ if(!name||!email||password.length<8)return say('Enter your name, email and a password of at least 8 characters.');
+ const {error}=await sb.auth.signUp({email,password,options:{data:{name}}});
+ if(error)say(error.message);
+};
+$('recheck').onclick=()=>location.reload();
+$('leave').onclick=()=>sb.auth.signOut();
+async function enter(session){
+ $('login').hidden=!!session;
+ me=session?.user.email||null;
+ let m=null;
+ if(session){
+  const res=await sb.from('members').select('is_admin,trip_id').eq('email',me).maybeSingle();
+  if(res.error)return say(res.error.message);
+  m=res.data;
+  if(!m){const {error}=await sb.from('requests').upsert({id:session.user.id,email:me,name:session.user.user_metadata.name||me});if(error)say(error.message)}
+ }
+ isAdmin=!!m?.is_admin;myTrip=m?.trip_id;
+ $('pending').hidden=!session||!!m;$('app').hidden=!m;document.querySelector('nav').hidden=!m;
+ document.querySelectorAll('.admin').forEach(x=>x.hidden=!isAdmin);
+ if(isAdmin)document.body.dataset.admin='1';else delete document.body.dataset.admin;
+ if(!m){if(live){sb.removeChannel(live);live=null}tripId=null;people=[];data={players:{},rounds:{},meta:{},courses:{},trip_courses:{},votes:{},trips:{},requests:{}};render();return say(session?'':'Sign in to continue.')}
+ say('');await load();
+ if(!live)live=sb.channel('golf').on('postgres_changes',{event:'*',schema:'public'},load).subscribe();
+}
+function route(){
+ const page=['trip','scores'].includes(location.hash.slice(1))?location.hash.slice(1):'home';
+ document.querySelectorAll('[data-page]').forEach(x=>x.hidden=x.dataset.page!=page);
+ document.querySelectorAll('nav a').forEach(a=>a.hash=='#'+page?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
+ scrollTo(0,0);
+}
+addEventListener('hashchange',route);route();
 $('rounds').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.textContent=='✕'){b.textContent='Delete?'}else save('rounds',b.dataset.id,null)};
 $('post').onclick=async()=>{
  const player=$('who').value,holes=+$('holes').value,rating=+$('rating').value,slope=+$('slope').value,date=$('date').value;
@@ -257,10 +328,9 @@ for(const [el,ev] of [['saved','change'],['holes','change'],['search','input']])
 card();
 $('signout').onclick=()=>sb.auth.signOut();
 let live=null;
+let who=null;
 sb.auth.onAuthStateChange((event,session)=>setTimeout(()=>{
- $('login').hidden=!!session;$('app').hidden=!session;
- if(!session){if(live){sb.removeChannel(live);live=null}data={players:{},rounds:{},meta:{},courses:{}};render();return say('Sign in to see scores.')}
- if(!live){say('');load();live=sb.channel('golf').on('postgres_changes',{event:'*',schema:'public'},load).subscribe()}
+ const next=session?.user.id||'';if(next===who)return;who=next;enter(session);
 },0));
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&live)load()});
 </script>
