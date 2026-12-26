@@ -22,6 +22,17 @@ button{background:var(--ink);color:var(--bg);margin-top:10px;cursor:pointer}
 table{width:100%;border-collapse:collapse;background:var(--card)}td,th{border:1px solid var(--line);padding:6px;text-align:left}
 td button{margin:0;padding:2px 8px;width:auto}
 .nudge{color:var(--flag);font-size:.85rem}small{color:var(--mute)}
+main{padding:10px 12px}.big{font-size:2.8rem}h2{margin:14px 0 6px}
+section.box{padding:8px 10px;border-radius:10px}label{margin-top:5px}
+input,select,button{padding:6px 8px;border-radius:7px}button{margin-top:7px}
+.fold{margin-top:8px}.fold>summary{font:700 1.05rem Georgia,serif;padding:8px 10px;background:var(--card);border:1px solid var(--line);border-radius:10px;cursor:pointer}
+td,th{padding:4px 6px}
+#card table{table-layout:fixed;margin-top:6px;font-size:.8rem}
+#card td,#card th{padding:0;text-align:center;height:28px}
+#card tr>:first-child{width:3rem}
+#card input{border:0;border-radius:0;padding:4px 0;text-align:center;-moz-appearance:textfield}
+#card input::-webkit-inner-spin-button{display:none}
+#card thead{background:var(--ink);color:var(--bg)}
 </style>
 <main>
 <h1>Cousins Cup</h1>
@@ -32,7 +43,7 @@ td button{margin:0;padding:2px 8px;width:auto}
 <label>Password<input id="pw" type="password" autocomplete="current-password"></label>
 <button id="signin">Sign in</button></section>
 <div id="app" hidden>
-<h2>Standings</h2><table id="board"></table>
+<details class="fold" open><summary>Cousins and standings</summary><table id="board"></table></details>
 
 <h2>Post a round</h2>
 <section class="box">
@@ -45,24 +56,22 @@ td button{margin:0;padding:2px 8px;width:auto}
 <div class="two"><label>Course rating (for holes played)<input id="rating" type="number" step="0.1"></label><label>Slope<input id="slope" type="number" min="55" max="155"></label></div>
 <label>Total score<input id="score" type="number"></label>
 <details><summary>Hole by hole (applies net double bogey, more accurate)</summary>
-<label>Pars, separated by spaces<input id="pars"></label><label>Stroke index of each hole<input id="si"></label><label>Your strokes on each hole<input id="strokes"></label></details>
+<input type="hidden" id="pars"><input type="hidden" id="si"><input type="hidden" id="strokes"><div id="card"></div></details>
 <label>PCC (usually 0)<input id="pcc" type="number" value="0" min="-1" max="3"></label>
 <button id="saveCourse">Save this course for everyone</button>
 <button id="post">Post round</button>
 </section>
 
-<h2>Recent rounds</h2><table id="rounds"></table>
+<details class="fold"><summary>Recent rounds</summary><table id="rounds"></table></details>
 
-<h2>Players and trip</h2>
-<section class="box">
+<details class="fold"><summary>Players and trip</summary><section class="box">
 <label>New player<input id="name"></label><button id="add">Add player</button>
 <label>Trip date<input id="trip" type="date"></label><button id="saveTrip">Save trip date</button>
-</section>
+</section></details>
 
-<h2>Phone reminders</h2>
-<section class="box">Turn on push reminders on your own phone, or add the reminders to your calendar and your phone will alert you every two weeks until the trip.
+<details class="fold"><summary>Reminders</summary><section class="box">Turn on push reminders on your own phone, or add the reminders to your calendar and your phone will alert you every two weeks until the trip.
 <button id="push">Turn on push reminders for the player selected above</button>
-<button id="ics">Download calendar reminders</button></section>
+<button id="ics">Download calendar reminders</button></section></details>
 <button id="signout">Sign out</button>
 </div>
 <p><small>An unofficial estimate, not a GHIN Handicap Index. It can’t calculate the daily playing conditions adjustment or committee changes. Some course data from OpenGolfAPI (opengolfapi.org), ODbL.</small></p>
@@ -188,7 +197,7 @@ $('post').onclick=async()=>{
  let score=+$('score').value;
  const list=i=>$(i).value.trim().split(/[\s,]+/).filter(Boolean).map(Number);
  const pars=list('pars'),si=list('si'),st=list('strokes');
- if(pars.length||st.length){
+ if(st.length){
   if([pars,si,st].some(a=>a.length!=holes||a.some(x=>!(x>0))))return say(`Enter ${holes} numbers in each hole-by-hole box.`);
   const hi=calc(player).hi,par=pars.reduce((a,b)=>a+b);
   const ch=hi==null?null:Math.round((holes==9?hi/2:hi)*slope/113+rating-par);
@@ -197,7 +206,7 @@ $('post').onclick=async()=>{
  }
  if(!player||!date||date>today()||!rating||!(slope>=55&&slope<=155)||!score)return say('Check player, date (not in the future), rating, slope (55–155) and score.');
  if(await save('rounds',id(),{player,date,holes,rating,slope,score,course:$('course').value.trim(),pcc:+$('pcc').value||0})){
-  say('Round posted.');['score','strokes'].forEach(i=>$(i).value='')}
+  say('Round posted.');['score','strokes'].forEach(i=>$(i).value='');card()}
 };
 $('ics').onclick=async()=>{
  const t=data.meta.date;if(!t||t<=today())return say('Save a future trip date first.');
@@ -210,7 +219,7 @@ $('signin').onclick=async()=>{
  const {error}=await sb.auth.signInWithPassword({email:$('email').value.trim().toLowerCase(),password:$('pw').value});
  say(error?error.message:'');
 };
-const VAPID_PUBLIC_KEY='BMLTeR-tRbq8QxXVLqK887W_EY0MVDKDDUkkCYwEpOimYUNDB9lDSCoKgUXv0cep6ousn-iBMnbx64FoVZzs6XQ';
+const VAPID_PUBLIC_KEY='PASTE_YOUR_PUBLIC_KEY';
 $('push').onclick=async()=>{
  const player=$('who').value;
  if(!player)return say('Add or choose a player first.');
@@ -224,6 +233,28 @@ $('push').onclick=async()=>{
   say(error?'Couldn’t save: '+error.message:'Reminders are on for this device.');
  }catch(e){say('Couldn’t turn on reminders: '+e.message)}
 };
+const rows=[['pars','Par'],['si','SI'],['strokes','Score']];
+function card(){
+ const n=+$('holes').value,val=Object.fromEntries(rows.map(([k])=>[k,$(k).value.trim().split(/[\s,]+/)]));
+ let html='';
+ for(let start=0;start<n;start+=9){
+  const h=[...Array(9).keys()].map(i=>start+i);
+  html+=`<table><thead><tr><th>Hole</th>${h.map(i=>`<th>${i+1}</th>`).join('')}<th>Tot</th></tr></thead>`+rows.map(([k,label])=>`<tr><th>${label}</th>${h.map(i=>`<td><input type="number" inputmode="numeric" min="1" data-k="${k}" aria-label="${label}, hole ${i+1}" value="${esc(+val[k][i]||'')}"></td>`).join('')}<th data-t="${k}"></th></tr>`).join('')+'</table>';
+ }
+ $('card').innerHTML=html;totals();
+}
+function totals(){
+ for(const t of $('card').querySelectorAll('[data-t]')){
+  const k=t.dataset.t,sum=[...t.closest('table').querySelectorAll(`[data-k=${k}]`)].reduce((a,i)=>a+(+i.value||0),0);
+  t.textContent=k=='si'?'':sum||'';
+ }
+}
+$('card').oninput=e=>{
+ const k=e.target.dataset.k,v=[...$('card').querySelectorAll(`[data-k=${k}]`)].map(i=>+i.value||0);
+ $(k).value=v.some(x=>x)?v.join(' '):'';totals();
+};
+for(const [el,ev] of [['saved','change'],['holes','change'],['search','input']])$(el).addEventListener(ev,card);
+card();
 $('signout').onclick=()=>sb.auth.signOut();
 let live=null;
 sb.auth.onAuthStateChange((event,session)=>setTimeout(()=>{
