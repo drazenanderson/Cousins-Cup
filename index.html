@@ -32,6 +32,10 @@ td button{width:auto;margin:0;padding:2px 9px}.nudge,#status{color:#c4322b;font-
 .tile img,.nophoto{display:block;width:100%;height:130px;object-fit:cover}.nophoto{background:linear-gradient(135deg,var(--g),#2f8a63);font-size:2.4rem;display:grid;place-items:center}
 .tile .in{padding:10px 12px}.stats{display:grid;grid-template-columns:repeat(3,1fr);text-align:center;margin:8px 0;border-block:1px solid var(--line);padding:5px 0}
 .stats b{display:block}.stats small{font-size:.68rem;text-transform:uppercase}.tile button{margin-top:5px}
+#dates{display:flex;flex-wrap:wrap;gap:8px}
+.chip{display:flex;border:1px solid var(--g);border-radius:99px;overflow:hidden}
+.chip button{width:auto;margin:0;border:0;border-radius:0;padding:5px 12px;font-size:.85rem;background:var(--card);color:var(--ink)}
+.chip button[aria-pressed=true]{background:var(--g);color:#fff}.chip button[data-drop]{border-left:1px solid var(--line);padding:5px 9px}
 </style>
 <nav hidden><b>⛳ Cousins Cup</b><a href="#home">Home</a><a href="#trip">Trip</a><a href="#scores">Scores</a></nav>
 <header><div class="big" id="count">–</div><div id="tripLabel">Sign in to see the countdown.</div></header>
@@ -50,7 +54,7 @@ td button{width:auto;margin:0;padding:2px 9px}.nudge,#status{color:#c4322b;font-
 <section data-page="trip"><h1>Trip planning</h1>
 <div class="admin" hidden><label>Trip you’re viewing<select id="tripPick"></select></label></div>
 <div class="box" id="stay"></div>
-<h2>Vote for dates</h2><p class="mute">Vote for every range that works for you.</p><div id="dates"></div>
+<h2>Vote for dates</h2><p class="mute">Tap every range that works for you.</p><div id="dates"></div>
 <h2>Vote for courses</h2><p class="mute">Swipe to browse. Vote for as many as you like; tap again to remove a vote.</p><div id="courses"></div>
 <div class="admin" hidden><details class="fold"><summary>Admin: access requests and members</summary><div class="in"><div id="requests"></div><table id="people"></table></div></details><details class="fold"><summary>Admin: add a date range</summary><div class="in"><div class="two"><label>From<input id="dStart" type="date"></label><label>To<input id="dEnd" type="date"></label></div><button id="addDates">Add date range</button></div></details><details class="fold"><summary>Admin: trip details</summary><div class="in"><label>Trip name<input id="tripName"></label><label>Trip date<input id="trip" type="date"></label><label>Where we’re staying<input id="lodging"></label><label>Address<input id="address"></label><label>Notes<textarea id="notes" rows="3"></textarea></label><button id="saveTrip">Save trip details</button></div></details><details class="fold"><summary>Admin: add or edit a course option</summary><div class="in"><label>Course name<input id="tcName" list="courseList"></label><datalist id="courseList"></datalist><div class="two"><label>Course rating (difficulty)<input id="tcRating" type="number" step="0.1"></label><label>Slope<input id="tcSlope" type="number" min="55" max="155"></label></div><label>Length in yards<input id="tcYards" type="number"></label><label>Photo<input id="tcPhoto" type="file" accept="image/jpeg,image/png,image/webp"></label><label>Note (price, tee time)<input id="tcNote"></label><button id="addCourse">Save course option</button><button id="cancelEdit">Clear form</button></div></details></div></section>
 
@@ -67,7 +71,7 @@ td button{width:auto;margin:0;padding:2px 9px}.nudge,#status{color:#c4322b;font-
 <input type="hidden" id="pars"><input type="hidden" id="si"><input type="hidden" id="strokes"><div id="card"></div></details>
 <label>PCC (usually 0)<input id="pcc" type="number" value="0" min="-1" max="3"></label>
 <button id="saveCourse">Save this course for everyone</button>
-<button id="post">Post round</button></div></details><details class="fold"><summary>Simulated rounds</summary><div class="in"><p class="mute">For fun: the admin approves each request, then a score is drawn from your current handicap. It never counts toward any handicap.</p><label>Player<select id="simWho"></select></label><label>Course and tee<input id="simCourse" list="simList" placeholder="Start typing"></label><datalist id="simList"></datalist><p class="mute" id="simHi"></p><button id="simAsk">Request simulation</button><table id="sims"></table></div></details><details class="fold"><summary>Recent rounds</summary><div class="in"><table id="rounds"></table></div></details><details class="fold"><summary>Add a player</summary><div class="in"><label>Name<input id="name"></label><button id="add">Add player</button></div></details><details class="fold"><summary>Reminders</summary><div class="in"><button id="push">Turn on push reminders for the player selected in Post a round</button><button id="ics">Download calendar reminders</button></div></details>
+<button id="post">Post round</button></div></details><details class="fold"><summary>Simulated rounds</summary><div class="in"><p class="mute">For fun: the admin approves each request, then a score is drawn from your current handicap. The admin decides whether it counts toward your app handicap.</p><label>Player<select id="simWho"></select></label><label>Course and tee<input id="simCourse" list="simList" placeholder="Start typing"></label><datalist id="simList"></datalist><p class="mute" id="simHi"></p><button id="simAsk">Request simulation</button><table id="sims"></table></div></details><details class="fold"><summary>Recent rounds</summary><div class="in"><table id="rounds"></table></div></details><details class="fold"><summary>Add a player</summary><div class="in"><label>Name<input id="name"></label><button id="add">Add player</button></div></details><details class="fold"><summary>Reminders</summary><div class="in"><button id="push">Turn on push reminders for the player selected in Post a round</button><button id="ics">Download calendar reminders</button></div></details>
 </section>
 <button id="signout">Sign out</button>
 </div>
@@ -127,13 +131,13 @@ function render(){
  
  const ps=Object.entries(data.players).map(([id,p])=>({id,name:p.name,...calc(id)})).sort((a,b)=>(a.hi??99)-(b.hi??99));
  $('board').innerHTML='<tr><th>Player</th><th>App</th><th>GHIN</th><th>18Birdies</th></tr>'+(ps.map(p=>{
-  const last=p.rs.at(-1),age=last?days(last.date,today()):null;
+  const last=p.rs.filter(r=>!r.simulated).at(-1),age=last?days(last.date,today()):null;
   let msg=!last?'Post your first round.':age>=14?`${age} days since your last round. Go play${left>0?` before the trip (${left} days)`:''}.`:'';
   if(p.hi==null&&last)msg=`Post ${3-p.rs.length} more to get an index. `+msg;
   return`<tr><td>${esc(p.name)}<div class="nudge">${msg}</div></td><td>${p.hi==null?'–':p.hi<0?'+'+-p.hi:p.hi.toFixed(1)}</td>${extCell(data.players[p.id],'ghin')}${extCell(data.players[p.id],'birdies')}</tr>`}).join('')||'<tr><td colspan=4>Add your cousins below.</td></tr>');
  const ext=$('extWho').value;$('extWho').innerHTML=ps.map(p=>`<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('');if(data.players[ext])$('extWho').value=ext;
  const v=$('who').value;$('who').innerHTML=ps.map(p=>`<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('');if(data.players[v])$('who').value=v;
- $('rounds').innerHTML=Object.entries(data.rounds).sort((a,b)=>b[1].date.localeCompare(a[1].date)).slice(0,20).map(([id,r])=>`<tr><td>${esc(data.players[r.player]?.name||'?')}, ${esc(r.date)}<br><small>${esc(r.course)}, ${+r.holes} holes</small></td><td>${+r.score}<br><small>diff ${esc(r.diff??'')}</small></td><td><button data-id="${esc(id)}" aria-label="Delete round">✕</button></td></tr>`).join('')||'<tr><td>No rounds yet.</td></tr>';
+ $('rounds').innerHTML=Object.entries(data.rounds).sort((a,b)=>b[1].date.localeCompare(a[1].date)).slice(0,20).map(([id,r])=>`<tr><td>${esc(data.players[r.player]?.name||'?')}, ${esc(r.date)}<br><small>${esc(r.course)}, ${+r.holes} holes${r.simulated?', simulated':''}</small></td><td>${+r.score}<br><small>diff ${esc(r.diff??'')}</small></td><td><button data-id="${esc(id)}" aria-label="Delete round">✕</button></td></tr>`).join('')||'<tr><td>No rounds yet.</td></tr>';
 }
 // The app calls the trip table “meta”; map that to its database name
 const table=c=>c=='meta'?'trip':c;
@@ -435,13 +439,13 @@ const nice=d=>new Date(d+'T12:00').toLocaleDateString('en-US',{month:'short',day
 // Draw the date ranges for the viewed trip, most votes first
 function renderDates(){
  const votes=Object.values(data.date_votes),n=k=>votes.filter(v=>v.option==k).length;
- $('dates').innerHTML=Object.values(data.date_options).filter(o=>o.trip_id==tripId).sort((a,b)=>n(b.id)-n(a.id)||a.starts.localeCompare(b.starts)).map(o=>`<div class="box"><b>${nice(o.starts)} to ${nice(o.ends)}, ${o.ends.slice(0,4)}</b><button data-date="${esc(o.id)}">${data.date_votes[me+'|'+o.id]?'✓ Works for me':'Vote'} · ${n(o.id)}</button>${isAdmin?`<button data-drop="${esc(o.id)}">Remove</button>`:''}</div>`).join('')||'<p class="mute">No date ranges yet.</p>';
+ $('dates').innerHTML=Object.values(data.date_options).filter(o=>o.trip_id==tripId).sort((a,b)=>n(b.id)-n(a.id)||a.starts.localeCompare(b.starts)).map(o=>`<span class="chip"><button data-date="${esc(o.id)}" aria-pressed="${!!data.date_votes[me+'|'+o.id]}">${data.date_votes[me+'|'+o.id]?'✓ ':''}${nice(o.starts)} – ${nice(o.ends)} · <b>${n(o.id)}</b></button>${isAdmin?`<button data-drop="${esc(o.id)}" aria-label="Remove date range">✕</button>`:''}</span>`).join('')||'<span class="mute">No date ranges yet.</span>';
 }
 // Add or remove your vote; admins can remove a range with a second tap
 $('dates').onclick=e=>{
  const b=e.target.closest('button');if(!b)return;
  const {date,drop}=b.dataset;
- if(drop){if(b.textContent=='Tap again to remove')save('date_options',drop,null);else b.textContent='Tap again to remove';return}
+ if(drop){if(b.textContent=='Remove?')save('date_options',drop,null);else b.textContent='Remove?';return}
  const key=me+'|'+date;save('date_votes',key,data.date_votes[key]?null:{email:me,option:date});
 };
 // Admin: add a date range to the viewed trip
@@ -457,7 +461,7 @@ function currentHandicap(pid){
  const recent=(d,max)=>d&&days(d,today())<=max;
  if(p.ghin!=null&&recent(p.ghin_at,30))return{hi:+p.ghin,source:'GHIN'};
  const c=calc(pid);
- if(c.hi!=null&&recent(c.rs.at(-1)?.date,90))return{hi:c.hi,source:'App'};
+ if(c.hi!=null&&recent(c.rs.filter(r=>!r.simulated).at(-1)?.date,90))return{hi:c.hi,source:'App'};
  if(p.birdies!=null&&recent(p.birdies_at,30))return{hi:+p.birdies,source:'18Birdies'};
  return null;
 }
@@ -484,7 +488,7 @@ function renderSims(){
  $('simWho').innerHTML=Object.values(data.players).map(p=>`<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('');
  if(data.players[keep])$('simWho').value=keep;
  $('simList').innerHTML=Object.values(data.courses).filter(c=>c.holes==18).map(c=>`<option value="${esc(c.name)}">`).join('');
- $('sims').innerHTML=Object.values(data.sim_requests).sort((a,b)=>b.created.localeCompare(a.created)).map(q=>`<tr><td>${esc(data.players[q.player]?.name||'?')}<br><small>${esc(q.course)}</small></td><td>${q.status=='approved'?`<b>${+q.score}</b><br><small>handicap ${fmt(q.hi)}</small>`:esc(q.status)}${isAdmin&&q.status=='pending'?`<br><button data-yes="${esc(q.id)}">Approve</button> <button data-nope="${esc(q.id)}">Reject</button>`:''}</td></tr>`).join('');
+ $('sims').innerHTML=Object.values(data.sim_requests).sort((a,b)=>b.created.localeCompare(a.created)).map(q=>`<tr><td>${esc(data.players[q.player]?.name||'?')}<br><small>${esc(q.course)}</small></td><td>${q.status=='approved'?`<b>${+q.score}</b><br><small>handicap ${fmt(q.hi)}</small>`:esc(q.status)}${isAdmin&&q.status=='pending'?`<br><button data-yes="${esc(q.id)}" data-count="1">Approve and count</button> <button data-yes="${esc(q.id)}">Approve, fun only</button> <button data-nope="${esc(q.id)}">Reject</button>`:''}</td></tr>`).join('');
  showSimHi();
 }
 // Request a simulated round (no score is produced until the admin approves)
@@ -508,7 +512,10 @@ $('sims').onclick=async e=>{
  }
  b.disabled=true;
  const {error}=await sb.from('sim_requests').update(change).eq('id',key).eq('status','pending');
- if(error)say(error.message);else await load();
+ if(error)return say(error.message);
+ // Counting a simulation adds it to the player's rounds, marked as simulated
+ if(b.dataset.count)await save('rounds','sim-'+key,{player:q.player,date:today(),holes:18,rating:q.rating,slope:q.slope,score:change.score,course:q.course,pcc:0,simulated:true});
+ else await load();
 };
 $('signout').onclick=()=>sb.auth.signOut();
 // Live-update subscription
