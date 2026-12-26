@@ -27,6 +27,11 @@ td button{width:auto;margin:0;padding:2px 9px}.nudge,#status{color:#c4322b;font-
 #card tr>:first-child{width:3rem}#card input{border:0;border-radius:0;padding:4px 0;text-align:center;-moz-appearance:textfield}
 #card input::-webkit-inner-spin-button{display:none}#card thead{background:var(--g);color:#fff}
 [hidden]{display:none!important}
+#courses{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding:6px 2px 14px}
+.tile{flex:0 0 min(78%,250px);scroll-snap-align:start;background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden;box-shadow:0 6px 16px #0002}
+.tile img,.nophoto{display:block;width:100%;height:130px;object-fit:cover}.nophoto{background:linear-gradient(135deg,var(--g),#2f8a63);font-size:2.4rem;display:grid;place-items:center}
+.tile .in{padding:10px 12px}.stats{display:grid;grid-template-columns:repeat(3,1fr);text-align:center;margin:8px 0;border-block:1px solid var(--line);padding:5px 0}
+.stats b{display:block}.stats small{font-size:.68rem;text-transform:uppercase}.tile button{margin-top:5px}
 </style>
 <nav hidden><b>⛳ Cousins Cup</b><a href="#home">Home</a><a href="#trip">Trip</a><a href="#scores">Scores</a></nav>
 <header><div class="big" id="count">–</div><div id="tripLabel">Sign in to see the countdown.</div></header>
@@ -45,8 +50,8 @@ td button{width:auto;margin:0;padding:2px 9px}.nudge,#status{color:#c4322b;font-
 <section data-page="trip"><h1>Trip planning</h1>
 <div class="admin" hidden><label>Trip you’re viewing<select id="tripPick"></select></label></div>
 <div class="box" id="stay"></div>
-<h2>Vote for courses</h2><p class="mute">Vote for as many as you like. Tap again to remove a vote.</p><div id="courses"></div>
-<div class="admin" hidden><details class="fold"><summary>Admin: access requests and members</summary><div class="in"><div id="requests"></div><table id="people"></table></div></details><details class="fold"><summary>Admin: trip details</summary><div class="in"><label>Trip name<input id="tripName"></label><label>Trip date<input id="trip" type="date"></label><label>Where we’re staying<input id="lodging"></label><label>Address<input id="address"></label><label>Notes<textarea id="notes" rows="3"></textarea></label><button id="saveTrip">Save trip details</button></div></details><details class="fold"><summary>Admin: add a course option</summary><div class="in"><label>Course name<input id="tcName" list="courseList"></label><datalist id="courseList"></datalist><label>Note (price, distance, tee time)<input id="tcNote"></label><button id="addCourse">Add course</button></div></details></div></section>
+<h2>Vote for courses</h2><p class="mute">Swipe to browse. Vote for as many as you like; tap again to remove a vote.</p><div id="courses"></div>
+<div class="admin" hidden><details class="fold"><summary>Admin: access requests and members</summary><div class="in"><div id="requests"></div><table id="people"></table></div></details><details class="fold"><summary>Admin: trip details</summary><div class="in"><label>Trip name<input id="tripName"></label><label>Trip date<input id="trip" type="date"></label><label>Where we’re staying<input id="lodging"></label><label>Address<input id="address"></label><label>Notes<textarea id="notes" rows="3"></textarea></label><button id="saveTrip">Save trip details</button></div></details><details class="fold"><summary>Admin: add or edit a course option</summary><div class="in"><label>Course name<input id="tcName" list="courseList"></label><datalist id="courseList"></datalist><div class="two"><label>Course rating (difficulty)<input id="tcRating" type="number" step="0.1"></label><label>Slope<input id="tcSlope" type="number" min="55" max="155"></label></div><label>Length in yards<input id="tcYards" type="number"></label><label>Photo<input id="tcPhoto" type="file" accept="image/jpeg,image/png,image/webp"></label><label>Note (price, tee time)<input id="tcNote"></label><button id="addCourse">Save course option</button><button id="cancelEdit">Clear form</button></div></details></div></section>
 
 <section data-page="scores"><h1>Scores and handicaps</h1>
 <details class="fold"><summary>Cousins and standings</summary><div class="in"><table id="board"></table></div></details><details class="fold"><summary>GHIN and 18Birdies handicaps</summary><div class="in"><label>Player<select id="extWho"></select></label><div class="two"><label>Source<select id="extSource"><option value="ghin">USGA GHIN</option><option value="birdies">18Birdies</option></select></label><label>Handicap<input id="extValue" placeholder="12.4 or +1.2"></label></div><button id="extSave">Save handicap</button></div></details><details class="fold"><summary>Post a round</summary><div class="in"><label>Player<select id="who"></select></label>
@@ -230,20 +235,23 @@ function renderTrip(){
  $('stay').innerHTML=m.lodging?`<h2>${esc(m.lodging)}</h2>`+(m.address?`<a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(m.address)}" target="_blank" rel="noopener">${esc(m.address)}</a>`:'')+`<p style="white-space:pre-line">${esc(m.notes||'')}</p>`:'<span class="mute">Lodging hasn’t been posted yet.</span>';
  if(!dirty){for(const k of ['lodging','address','notes'])$(k).value=m[k]||'';$('tripName').value=m.name||'';$('trip').value=m.date||''}
  const votes=Object.values(data.votes),n=id=>votes.filter(v=>v.course==id).length;
- $('courses').innerHTML=Object.values(data.trip_courses).filter(c=>c.trip_id==tripId).sort((a,b)=>n(b.id)-n(a.id)).map(c=>`<div class="box"><b>${esc(c.name)}</b><div class="mute">${esc(c.note||'')}</div><button data-vote="${esc(c.id)}">${data.votes[me+'|'+c.id]?'✓ Voted':'Vote'} · ${n(c.id)}</button>${document.body.dataset.admin?`<button data-remove="${esc(c.id)}">Remove course</button>`:''}</div>`).join('')||'<p class="mute">No courses to vote on yet.</p>';
+ const left=$('courses').scrollLeft;
+ $('courses').innerHTML=Object.values(data.trip_courses).filter(c=>c.trip_id==tripId).sort((a,b)=>n(b.id)-n(a.id)).map(c=>`<div class="tile">${c.photo?`<img src="${esc(c.photo)}" alt="${esc(c.name)}" loading="lazy">`:'<div class="nophoto">⛳</div>'}<div class="in"><b>${esc(c.name)}</b><div class="stats"><span><b>${c.slope??'–'}</b><small>Slope</small></span><span><b>${c.yards?(+c.yards).toLocaleString():'–'}</b><small>Yards</small></span><span><b>${c.rating??'–'}</b><small>Rating</small></span></div><div class="mute">${esc(c.note||'')}</div><button data-vote="${esc(c.id)}">${data.votes[me+'|'+c.id]?'✓ Voted':'Vote'} · ${n(c.id)}</button>${isAdmin?`<button data-edit="${esc(c.id)}">Edit</button><button data-remove="${esc(c.id)}">Remove</button>`:''}</div></div>`).join('')||'<p class="mute">No courses to vote on yet.</p>';
+ $('courses').scrollLeft=left;
  $('courseList').innerHTML=[...new Set(Object.values(data.courses).map(courseName))].map(x=>`<option value="${esc(x)}">`).join('');
 }
 // Vote or remove a vote; admins can also remove a course (with a second tap to confirm)
 $('courses').onclick=e=>{
  const b=e.target.closest('button');if(!b)return;
- const {vote,remove}=b.dataset;
+ const {vote,remove,edit}=b.dataset;
+ if(edit)return editCourse(edit);
  if(remove){if(b.textContent=='Tap again to remove')save('trip_courses',remove,null);else b.textContent='Tap again to remove';return}
  const key=me+'|'+vote;save('votes',key,data.votes[key]?null:{email:me,course:vote});
 };
 // Don’t overwrite the admin’s trip form while it is being edited
 for(const k of ['tripName','trip','lodging','address','notes'])$(k).addEventListener('input',()=>dirty=true);
 // Admin: switch which trip is being viewed
-$('tripPick').onchange=()=>{tripId=$('tripPick').value;dirty=false;data.meta=data.trips[tripId]||{};render()};
+$('tripPick').onchange=()=>{clearCourse();tripId=$('tripPick').value;dirty=false;data.meta=data.trips[tripId]||{};render()};
 // Admin: create or update a trip
 $('saveTrip').onclick=async()=>{
  const name=$('tripName').value.trim();if(!name)return say('Give the trip a name.');
@@ -252,9 +260,35 @@ $('saveTrip').onclick=async()=>{
 };
 // Admin: add a course option for people to vote on
 $('addCourse').onclick=async()=>{
- const name=$('tcName').value.trim();if(!name)return;
+ const name=$('tcName').value.trim();if(!name)return say('Enter a course name.');
  if(!data.trips[tripId])return say('Save the trip first.');
- if(await save('trip_courses',tripId+'|'+name.toLowerCase(),{trip_id:tripId,name,note:$('tcNote').value.trim()}))$('tcName').value=$('tcNote').value='';
+ const old=data.trip_courses[editing],key=old?editing:tripId+'|'+name.toLowerCase();
+ let photo=(old||data.trip_courses[key])?.photo||null;
+ const file=$('tcPhoto').files[0];
+ if(file){
+  const path=id()+'.'+file.type.split('/')[1];
+  const {error}=await sb.storage.from('course-photos').upload(path,file);
+  if(error)return say('Photo didn’t upload: '+error.message);
+  photo=sb.storage.from('course-photos').getPublicUrl(path).data.publicUrl;
+ }
+ const num=k=>$(k).value?+$(k).value:null;
+ if(await save('trip_courses',key,{trip_id:old?.trip_id||tripId,name,note:$('tcNote').value.trim(),rating:num('tcRating'),slope:num('tcSlope'),yards:num('tcYards'),photo})){clearCourse();say('Course saved.')}
+};
+// Admin: which course option is being edited, plus helpers to fill and clear the form
+let editing=null;
+const courseFields={tcName:'name',tcNote:'note',tcRating:'rating',tcSlope:'slope',tcYards:'yards'};
+function editCourse(key){
+ editing=key;
+ for(const [el,k] of Object.entries(courseFields))$(el).value=data.trip_courses[key][k]??'';
+ $('tcPhoto').value='';
+ const box=$('tcName').closest('details');box.open=true;box.scrollIntoView({behavior:'smooth'});
+}
+function clearCourse(){editing=null;for(const el of [...Object.keys(courseFields),'tcPhoto'])$(el).value=''}
+$('cancelEdit').onclick=clearCourse;
+// Prefill rating and slope from the longest saved tee when the course name matches
+$('tcName').onchange=()=>{
+ const best=Object.values(data.courses).filter(c=>c.holes==18&&courseName(c).toLowerCase()==$('tcName').value.trim().toLowerCase()).sort((a,b)=>b.rating-a.rating)[0];
+ if(best&&!$('tcRating').value&&!$('tcSlope').value){$('tcRating').value=best.rating;$('tcSlope').value=best.slope}
 };
 // Admin: approve (and assign a trip) or decline an access request
 $('requests').onclick=async e=>{
