@@ -49,7 +49,7 @@ td button{width:auto;margin:0;padding:2px 9px}.nudge,#status{color:#c4322b;font-
 <div class="admin" hidden><details class="fold"><summary>Admin: access requests and members</summary><div class="in"><div id="requests"></div><table id="people"></table></div></details><details class="fold"><summary>Admin: trip details</summary><div class="in"><label>Trip name<input id="tripName"></label><label>Trip date<input id="trip" type="date"></label><label>Where we’re staying<input id="lodging"></label><label>Address<input id="address"></label><label>Notes<textarea id="notes" rows="3"></textarea></label><button id="saveTrip">Save trip details</button></div></details><details class="fold"><summary>Admin: add a course option</summary><div class="in"><label>Course name<input id="tcName" list="courseList"></label><datalist id="courseList"></datalist><label>Note (price, distance, tee time)<input id="tcNote"></label><button id="addCourse">Add course</button></div></details></div></section>
 
 <section data-page="scores"><h1>Scores and handicaps</h1>
-<details class="fold"><summary>Cousins and standings</summary><div class="in"><table id="board"></table></div></details><details class="fold"><summary>Post a round</summary><div class="in"><label>Player<select id="who"></select></label>
+<details class="fold"><summary>Cousins and standings</summary><div class="in"><table id="board"></table></div></details><details class="fold"><summary>GHIN and 18Birdies handicaps</summary><div class="in"><label>Player<select id="extWho"></select></label><div class="two"><label>Source<select id="extSource"><option value="ghin">USGA GHIN</option><option value="birdies">18Birdies</option></select></label><label>Handicap<input id="extValue" placeholder="12.4 or +1.2"></label></div><button id="extSave">Save handicap</button></div></details><details class="fold"><summary>Post a round</summary><div class="in"><label>Player<select id="who"></select></label>
 <div class="two"><label>Date<input id="date" type="date"></label><label>Holes<select id="holes"><option>18</option><option>9</option></select></label></div>
 <label>Find a course<input id="search" autocomplete="off" placeholder="Start typing"></label>
 <div id="matches"></div>
@@ -97,6 +97,10 @@ function calc(pid){
  }
  return{hi,rs};
 }
+const fmt=h=>h<0?'+'+(-h).toFixed(1):(+h).toFixed(1);
+function tags(p){
+ return[['ghin','GHIN'],['birdies','18Birdies']].filter(([k])=>p[k]!=null).map(([k,label])=>`<div><small>${label} ${fmt(p[k])} · entered ${esc(p[k+'_at'])}</small></div>`).join('');
+}
 function render(){
  showTees();renderTrip();
  const t=data.meta.date,left=t?days(today(),t):null;
@@ -108,7 +112,8 @@ function render(){
   const last=p.rs.at(-1),age=last?days(last.date,today()):null;
   let msg=!last?'Post your first round.':age>=14?`${age} days since your last round. Go play${left>0?` before the trip (${left} days)`:''}.`:'';
   if(p.hi==null&&last)msg=`Post ${3-p.rs.length} more to get an index. `+msg;
-  return`<tr><td>${esc(p.name)}<div class="nudge">${msg}</div></td><td>${p.hi==null?'–':p.hi<0?'+'+-p.hi:p.hi.toFixed(1)}</td></tr>`}).join('')||'<tr><td colspan=2>Add your cousins below.</td></tr>');
+  return`<tr><td>${esc(p.name)}<div class="nudge">${msg}</div>${tags(data.players[p.id])}</td><td>${p.hi==null?'–':p.hi<0?'+'+-p.hi:p.hi.toFixed(1)}</td></tr>`}).join('')||'<tr><td colspan=2>Add your cousins below.</td></tr>');
+ const ext=$('extWho').value;$('extWho').innerHTML=ps.map(p=>`<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('');if(data.players[ext])$('extWho').value=ext;
  const v=$('who').value;$('who').innerHTML=ps.map(p=>`<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('');if(data.players[v])$('who').value=v;
  $('rounds').innerHTML=Object.entries(data.rounds).sort((a,b)=>b[1].date.localeCompare(a[1].date)).slice(0,20).map(([id,r])=>`<tr><td>${esc(data.players[r.player]?.name||'?')}, ${esc(r.date)}<br><small>${esc(r.course)}, ${+r.holes} holes</small></td><td>${+r.score}<br><small>diff ${esc(r.diff??'')}</small></td><td><button data-id="${esc(id)}" aria-label="Delete round">✕</button></td></tr>`).join('')||'<tr><td>No rounds yet.</td></tr>';
 }
@@ -290,7 +295,7 @@ $('signin').onclick=async()=>{
  const {error}=await sb.auth.signInWithPassword({email:$('email').value.trim().toLowerCase(),password:$('pw').value});
  say(error?error.message:'');
 };
-const VAPID_PUBLIC_KEY='PASTE_YOUR_PUBLIC_KEY';
+const VAPID_PUBLIC_KEY='BMLTeR-tRbq8QxXVLqK887W_EY0MVDKDDUkkCYwEpOimYUNDB9lDSCoKgUXv0cep6ousn-iBMnbx64FoVZzs6XQ';
 $('push').onclick=async()=>{
  const player=$('who').value;
  if(!player)return say('Add or choose a player first.');
@@ -326,6 +331,15 @@ $('card').oninput=e=>{
 };
 for(const [el,ev] of [['saved','change'],['holes','change'],['search','input']])$(el).addEventListener(ev,card);
 card();
+$('extSave').onclick=async()=>{
+ const player=$('extWho').value,k=$('extSource').value,raw=$('extValue').value.trim();
+ const value=raw?(raw.startsWith('+')?-raw.slice(1):+raw):null;
+ if(!player)return say('Add a player first.');
+ if(raw&&!(value>=-10&&value<=54))return say('Enter a handicap such as 12.4 or +1.2.');
+ const {error}=await sb.from('players').update({[k]:value,[k+'_at']:raw?today():null}).eq('id',player);
+ if(error)return say('Couldn’t save: '+error.message);
+ $('extValue').value='';await load();say(raw?'Handicap saved.':'Handicap removed.');
+};
 $('signout').onclick=()=>sb.auth.signOut();
 let live=null;
 let who=null;
