@@ -3,6 +3,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <title>Cousins Cup handicaps</title>
 <meta name="claude:search" content="A golf handicap tracker for a family golf trip. Players log 9 or 18 hole rounds, see a handicap estimate based on the World Handicap System, a trip countdown and reminders to play. Styled like a paper scorecard.">
 <style>
@@ -27,17 +29,17 @@ td button{width:auto;margin:0;padding:2px 9px}.nudge,#status{color:#c4322b;font-
 #card tr>:first-child{width:3rem}#card input{border:0;border-radius:0;padding:4px 0;text-align:center;-moz-appearance:textfield}
 #card input::-webkit-inner-spin-button{display:none}#card thead{background:var(--g);color:#fff}
 [hidden]{display:none!important}
-#courses{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding:6px 2px 14px}
+#courses,#stays{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding:6px 2px 14px}
 .tile{flex:0 0 min(78%,250px);scroll-snap-align:start;background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden;box-shadow:0 6px 16px #0002}
 .tile img,.nophoto{display:block;width:100%;height:130px;object-fit:cover}.nophoto{background:linear-gradient(135deg,var(--g),#2f8a63);font-size:2.4rem;display:grid;place-items:center}
 .tile .in{padding:10px 12px}.stats{display:grid;grid-template-columns:repeat(3,1fr);text-align:center;margin:8px 0;border-block:1px solid var(--line);padding:5px 0}
-.stats b{display:block}.stats small{font-size:.68rem;text-transform:uppercase}.tile button{margin-top:5px}
+.stats b{display:block}.stats small{font-size:.68rem;text-transform:uppercase}.tile button{margin-top:5px}.tile a{display:block;margin-top:4px}
 #dates{display:flex;flex-wrap:wrap;gap:8px}
 .chip{display:flex;border:1px solid var(--g);border-radius:99px;overflow:hidden}
 .chip button{width:auto;margin:0;border:0;border-radius:0;padding:5px 12px;font-size:.85rem;background:var(--card);color:var(--ink)}
 .chip button[aria-pressed=true]{background:var(--g);color:#fff}.chip button[data-drop]{border-left:1px solid var(--line);padding:5px 9px}
 </style>
-<nav hidden><b>⛳ Cousins Cup</b><a href="#home">Home</a><a href="#trip">Trip</a><a href="#scores">Scores</a></nav>
+<nav hidden><b>⛳ Cousins Cup</b><a href="#home">Home</a><a href="#trip">Trip</a><a href="#scores">Scores</a><a href="#profile">Profile</a></nav>
 <header><div class="big" id="count">–</div><div id="tripLabel">Sign in to see the countdown.</div></header>
 <main>
 <p id="status">Connecting…</p>
@@ -55,8 +57,9 @@ td button{width:auto;margin:0;padding:2px 9px}.nudge,#status{color:#c4322b;font-
 <div class="admin" hidden><label>Trip you’re viewing<select id="tripPick"></select></label></div>
 <div class="box" id="stay"></div>
 <h2>Vote for dates</h2><p class="mute">Tap every range that works for you.</p><div id="dates"></div>
+<h2>Vote for a place to stay</h2><p class="mute">Open a listing to check it out, then vote for the ones you like.</p><div id="stays"></div>
 <h2>Vote for courses</h2><p class="mute">Swipe to browse. Vote for as many as you like; tap again to remove a vote.</p><div id="courses"></div>
-<div class="admin" hidden><details class="fold"><summary>Admin: access requests and members</summary><div class="in"><div id="requests"></div><table id="people"></table></div></details><details class="fold"><summary>Admin: add a date range</summary><div class="in"><div class="two"><label>From<input id="dStart" type="date"></label><label>To<input id="dEnd" type="date"></label></div><button id="addDates">Add date range</button></div></details><details class="fold"><summary>Admin: trip details</summary><div class="in"><label>Trip name<input id="tripName"></label><label>Trip date<input id="trip" type="date"></label><label>Where we’re staying<input id="lodging"></label><label>Address<input id="address"></label><label>Notes<textarea id="notes" rows="3"></textarea></label><button id="saveTrip">Save trip details</button></div></details><details class="fold"><summary>Admin: add or edit a course option</summary><div class="in"><label>Course name<input id="tcName" list="courseList"></label><datalist id="courseList"></datalist><div class="two"><label>Course rating (difficulty)<input id="tcRating" type="number" step="0.1"></label><label>Slope<input id="tcSlope" type="number" min="55" max="155"></label></div><label>Length in yards<input id="tcYards" type="number"></label><label>Photo<input id="tcPhoto" type="file" accept="image/jpeg,image/png,image/webp"></label><label>Note (price, tee time)<input id="tcNote"></label><button id="addCourse">Save course option</button><button id="cancelEdit">Clear form</button></div></details></div></section>
+<div class="admin" hidden><details class="fold"><summary>Admin: access requests and members</summary><div class="in"><div id="requests"></div><table id="people"></table></div></details><details class="fold"><summary>Admin: add a date range</summary><div class="in"><div class="two"><label>From<input id="dStart" type="date"></label><label>To<input id="dEnd" type="date"></label></div><button id="addDates">Add date range</button></div></details><details class="fold"><summary>Admin: add a place to stay</summary><div class="in"><label>Name<input id="sName"></label><label>Airbnb or Vrbo link<input id="sUrl" type="url" placeholder="https://"></label><label>Price (for example, $450 a night)<input id="sPrice"></label><label>Details (bedrooms, sleeps, location)<input id="sInfo"></label><label>Photo (optional)<input id="sPhoto" type="file" accept="image/jpeg,image/png,image/webp"></label><button id="addStay">Save place</button></div></details><details class="fold"><summary>Admin: trip details</summary><div class="in"><label>Trip name<input id="tripName"></label><label>Trip date<input id="trip" type="date"></label><label>Where we’re staying<input id="lodging"></label><label>Address<input id="address"></label><label>Notes<textarea id="notes" rows="3"></textarea></label><button id="saveTrip">Save trip details</button></div></details><details class="fold"><summary>Admin: add or edit a course option</summary><div class="in"><label>Course name<input id="tcName" list="courseList"></label><datalist id="courseList"></datalist><div class="two"><label>Course rating (difficulty)<input id="tcRating" type="number" step="0.1"></label><label>Slope<input id="tcSlope" type="number" min="55" max="155"></label></div><label>Length in yards<input id="tcYards" type="number"></label><label>Photo<input id="tcPhoto" type="file" accept="image/jpeg,image/png,image/webp"></label><label>Note (price, tee time)<input id="tcNote"></label><button id="addCourse">Save course option</button><button id="cancelEdit">Clear form</button></div></details></div></section>
 
 <section data-page="scores"><h1>Scores and handicaps</h1>
 <details class="fold"><summary>Cousins and standings</summary><div class="in"><table id="board"></table></div></details><details class="fold"><summary>GHIN and 18Birdies handicaps</summary><div class="in"><label>Player<select id="extWho"></select></label><div class="two"><label>Source<select id="extSource"><option value="ghin">USGA GHIN</option><option value="birdies">18Birdies</option></select></label><label>Handicap<input id="extValue" placeholder="12.4 or +1.2"></label></div><button id="extSave">Save handicap</button></div></details><details class="fold"><summary>Post a round</summary><div class="in"><label>Player<select id="who"></select></label>
@@ -71,7 +74,12 @@ td button{width:auto;margin:0;padding:2px 9px}.nudge,#status{color:#c4322b;font-
 <input type="hidden" id="pars"><input type="hidden" id="si"><input type="hidden" id="strokes"><div id="card"></div></details>
 <label>PCC (usually 0)<input id="pcc" type="number" value="0" min="-1" max="3"></label>
 <button id="saveCourse">Save this course for everyone</button>
-<button id="post">Post round</button></div></details><details class="fold"><summary>Simulated rounds</summary><div class="in"><p class="mute">For fun: the admin approves each request, then a score is drawn from your current handicap. The admin decides whether it counts toward your app handicap.</p><label>Player<select id="simWho"></select></label><label>Course and tee<input id="simCourse" list="simList" placeholder="Start typing"></label><datalist id="simList"></datalist><p class="mute" id="simHi"></p><button id="simAsk">Request simulation</button><table id="sims"></table></div></details><details class="fold"><summary>Recent rounds</summary><div class="in"><table id="rounds"></table></div></details><details class="fold"><summary>Add a player</summary><div class="in"><label>Name<input id="name"></label><button id="add">Add player</button></div></details><details class="fold"><summary>Reminders</summary><div class="in"><button id="push">Turn on push reminders for the player selected in Post a round</button><button id="ics">Download calendar reminders</button></div></details>
+<button id="post">Post round</button></div></details><details class="fold"><summary>Simulated rounds</summary><div class="in"><p class="mute">For fun: the admin approves each request, then a score is drawn from your current handicap. The admin decides whether it counts toward your app handicap.</p><label>Player<select id="simWho"></select></label><label>Course and tee<input id="simCourse" list="simList" placeholder="Start typing"></label><datalist id="simList"></datalist><p class="mute" id="simHi"></p><button id="simAsk">Request simulation</button><table id="sims"></table></div></details><details class="fold"><summary>Recent rounds</summary><div class="in"><table id="rounds"></table></div></details><details class="fold admin" hidden><summary>Add a player</summary><div class="in"><label>Name<input id="name"></label><button id="add">Add player</button></div></details><details class="fold"><summary>Reminders</summary><div class="in"><button id="push">Turn on push reminders for the player selected in Post a round</button><button id="ics">Download calendar reminders</button></div></details>
+</section>
+<section data-page="profile"><h1>Your profile</h1><p class="mute" id="pWho"></p>
+<details class="fold"><summary>Account settings</summary><div class="in"><label>Display name<input id="pName"></label><button id="pSave">Save name</button><label>New password (8 characters or more)<input id="pPass" type="password" autocomplete="new-password"></label><button id="pChange">Change password</button></div></details>
+<details class="fold"><summary>Past scores</summary><div class="in"><table id="pRounds"></table></div></details>
+<details class="fold"><summary>Trips and votes</summary><div class="in"><label>Trip<select id="pTrip"></select></label><div id="pVotes"></div></div></details>
 </section>
 <button id="signout">Sign out</button>
 </div>
@@ -84,7 +92,7 @@ const sb=supabase.createClient('https://xqufqsevbroludehkbfw.supabase.co','sb_pu
 // Shortcut for finding an element by its id
 const $=i=>document.getElementById(i);
 // In-memory copy of the database tables, keyed by row id
-let data={players:{},rounds:{},meta:{},courses:{},trip_courses:{},votes:{},trips:{},requests:{},date_options:{},date_votes:{},sim_requests:{}};
+let data={players:{},rounds:{},meta:{},courses:{},trip_courses:{},votes:{},trips:{},requests:{},date_options:{},date_votes:{},sim_requests:{},stays:{},stay_votes:{}};
 // Today’s local date as YYYY-MM-DD
 const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
 // Whole days from date a to date b
@@ -124,7 +132,7 @@ function extCell(p,k){
 }
 // Redraw the countdown, standings, player lists and recent rounds from the loaded data
 function render(){
- showTees();renderTrip();renderDates();renderSims();
+ showTees();renderTrip();renderDates();renderStays();renderProfile();renderSims();
  const t=data.meta.date,left=t?days(today(),t):null;
  $('count').textContent=left==null?'–':Math.max(left,0);
  $('tripLabel').textContent=t?(left>0?'days until the golf trip on '+t:'Trip time!'):'Trip date coming soon.';
@@ -135,9 +143,9 @@ function render(){
   let msg=!last?'Post your first round.':age>=14?`${age} days since your last round. Go play${left>0?` before the trip (${left} days)`:''}.`:'';
   if(p.hi==null&&last)msg=`Post ${3-p.rs.length} more to get an index. `+msg;
   return`<tr><td>${esc(p.name)}<div class="nudge">${msg}</div></td><td>${p.hi==null?'–':p.hi<0?'+'+-p.hi:p.hi.toFixed(1)}</td>${extCell(data.players[p.id],'ghin')}${extCell(data.players[p.id],'birdies')}</tr>`}).join('')||'<tr><td colspan=4>Add your cousins below.</td></tr>');
- const ext=$('extWho').value;$('extWho').innerHTML=ps.map(p=>`<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('');if(data.players[ext])$('extWho').value=ext;
- const v=$('who').value;$('who').innerHTML=ps.map(p=>`<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('');if(data.players[v])$('who').value=v;
- $('rounds').innerHTML=Object.entries(data.rounds).sort((a,b)=>b[1].date.localeCompare(a[1].date)).slice(0,20).map(([id,r])=>`<tr><td>${esc(data.players[r.player]?.name||'?')}, ${esc(r.date)}<br><small>${esc(r.course)}, ${+r.holes} holes${r.simulated?', simulated':''}</small></td><td>${+r.score}<br><small>diff ${esc(r.diff??'')}</small></td><td><button data-id="${esc(id)}" aria-label="Delete round">✕</button></td></tr>`).join('')||'<tr><td>No rounds yet.</td></tr>';
+ const ext=$('extWho').value;$('extWho').innerHTML=ps.filter(p=>mine(p.id)).map(p=>`<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('');if(data.players[ext])$('extWho').value=ext;
+ const v=$('who').value;$('who').innerHTML=ps.filter(p=>mine(p.id)).map(p=>`<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('');if(data.players[v])$('who').value=v;
+ $('rounds').innerHTML=Object.entries(data.rounds).sort((a,b)=>b[1].date.localeCompare(a[1].date)).slice(0,20).map(([id,r])=>`<tr><td>${esc(data.players[r.player]?.name||'?')}, ${esc(r.date)}<br><small>${esc(r.course)}, ${+r.holes} holes${r.simulated?', simulated':''}</small></td><td>${+r.score}<br><small>diff ${esc(r.diff??'')}</small></td><td>${mine(r.player)?`<button data-id="${esc(id)}" aria-label="Delete round">✕</button>`:''}</td></tr>`).join('')||'<tr><td>No rounds yet.</td></tr>';
 }
 // The app calls the trip table “meta”; map that to its database name
 const table=c=>c=='meta'?'trip':c;
@@ -159,12 +167,16 @@ async function all(n){
 }
 // Fetch all tables, pick which trip to show, and redraw
 async function load(){
- const names=['players','rounds','trip','courses','trip_courses','votes','requests','date_options','date_votes','sim_requests'];
+ const names=['players','rounds','trip','courses','trip_courses','votes','requests','date_options','date_votes','sim_requests','stays','stay_votes'];
  const res=await Promise.all(names.map(all));
  const bad=res.find(r=>r.error);if(bad)return say('Couldn’t load: '+bad.error.message);
- const [p,r,t,c,tc,v,q,dopt,dv,sim]=res.map(x=>Object.fromEntries(x.data.map(row=>[row.id,row])));
- data={players:p,rounds:r,trips:t,courses:c,trip_courses:tc,votes:v,requests:q,meta:{},date_options:dopt,date_votes:dv,sim_requests:sim};
- if(isAdmin){const m=await sb.from('members').select('email,trip_id').order('email');people=m.data||[]}
+ const [p,r,t,c,tc,v,q,dopt,dv,sim,st,sv]=res.map(x=>Object.fromEntries(x.data.map(row=>[row.id,row])));
+ data={players:p,rounds:r,trips:t,courses:c,trip_courses:tc,votes:v,requests:q,meta:{},date_options:dopt,date_votes:dv,sim_requests:sim,stays:st,stay_votes:sv};
+ const own=(await sb.from('members').select('trip_id,player_id').eq('email',me).maybeSingle()).data;
+ myTrip=own?.trip_id;myPlayer=own?.player_id;
+ history=((await sb.from('trip_members').select('trip_id').eq('email',me)).data||[]).map(h=>h.trip_id);
+ if(!isAdmin)tripId=myTrip;
+ if(isAdmin){const m=await sb.from('members').select('email,trip_id,player_id').order('email');people=m.data||[]}
  if(tripId!='new'&&!t[tripId])tripId=t[myTrip]?myTrip:Object.keys(t)[0]||'new';
  data.meta=t[tripId]||{};render();
 }
@@ -228,14 +240,14 @@ $('saveCourse').onclick=async()=>{
 // Add a new player
 $('add').onclick=async()=>{const n=$('name').value.trim();if(n&&await save('players',id(),{name:n}))$('name').value=''};
 // Signed-in user’s email, unsaved-form flag, admin flag, trip selection and member list
-let me=null,dirty=false,isAdmin=false,myTrip=null,tripId=null,people=[];
+let me=null,dirty=false,isAdmin=false,myTrip=null,tripId=null,people=[],myPlayer=null,history=[];
 // Build the dropdown options listing every trip
 const tripOptions=sel=>Object.values(data.trips).map(t=>`<option value="${esc(t.id)}"${t.id==sel?' selected':''}>${esc(t.name||'Trip')}</option>`).join('');
 // Redraw the trip page: trip picker, access requests, members, lodging and course votes
 function renderTrip(){
  $('tripPick').innerHTML=tripOptions(tripId)+`<option value="new"${tripId=='new'?' selected':''}>+ New trip</option>`;
- $('requests').innerHTML=Object.values(data.requests).map(q=>`<div class="box"><b>${esc(q.name)}</b><div class="mute">${esc(q.email)}</div><select aria-label="Trip">${tripOptions(tripId)}</select><button data-ok="${esc(q.id)}">Approve</button><button data-no="${esc(q.id)}">Decline</button></div>`).join('')||'<p class="mute">No pending requests.</p>';
- $('people').innerHTML=people.map(p=>`<tr><td>${esc(p.email)}</td><td><select data-email="${esc(p.email)}" aria-label="Trip"><option value="">No trip</option>${tripOptions(p.trip_id)}</select></td></tr>`).join('');
+ $('requests').innerHTML=Object.values(data.requests).map(q=>`<div class="box"><b>${esc(q.name)}</b><div class="mute">${esc(q.email)}</div><select aria-label="Trip">${tripOptions(tripId)}</select><select class="link" aria-label="Player">${playerOptions('','New player from this name')}</select><button data-ok="${esc(q.id)}">Approve</button><button data-no="${esc(q.id)}">Decline</button></div>`).join('')||'<p class="mute">No pending requests.</p>';
+ $('people').innerHTML=people.map(p=>`<tr><td>${esc(p.email)}</td><td><select data-email="${esc(p.email)}" data-field="trip_id" aria-label="Trip"><option value="">No trip</option>${tripOptions(p.trip_id)}</select><select data-email="${esc(p.email)}" data-field="player_id" aria-label="Player">${playerOptions(p.player_id,'No player')}</select></td></tr>`).join('');
  const m=data.meta;
  $('stay').innerHTML=m.lodging?`<h2>${esc(m.lodging)}</h2>`+(m.address?`<a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(m.address)}" target="_blank" rel="noopener">${esc(m.address)}</a>`:'')+`<p style="white-space:pre-line">${esc(m.notes||'')}</p>`:'<span class="mute">Lodging hasn’t been posted yet.</span>';
  if(!dirty){for(const k of ['lodging','address','notes'])$(k).value=m[k]||'';$('tripName').value=m.name||'';$('trip').value=m.date||''}
@@ -301,14 +313,18 @@ $('requests').onclick=async e=>{
  const key=b.dataset.ok||b.dataset.no;
  if(b.dataset.ok){
   const trip_id=b.parentElement.querySelector('select').value;if(!trip_id)return say('Create a trip first.');
-  const {error}=await sb.from('members').upsert({email:data.requests[key].email,trip_id});
+  const q=data.requests[key];
+  let player_id=b.parentElement.querySelector('.link').value;
+  // With no existing player chosen, create one from the requester's name
+  if(!player_id){player_id=id();if(!await save('players',player_id,{name:q.name}))return}
+  const {error}=await sb.from('members').upsert({email:q.email,trip_id,player_id});
   if(error)return say(error.message);
  }
  await save('requests',key,null);
 };
 // Admin: move a member to a different trip
 $('people').onchange=async e=>{
- const {error}=await sb.from('members').update({trip_id:e.target.value||null}).eq('email',e.target.dataset.email);
+ const {error}=await sb.from('members').update({[e.target.dataset.field]:e.target.value||null}).eq('email',e.target.dataset.email);
  if(error)say(error.message);else load();
 };
 // Create a login for a new person, who then waits for approval
@@ -336,13 +352,13 @@ async function enter(session){
  $('pending').hidden=!session||!!m;$('app').hidden=!m;document.querySelector('nav').hidden=!m;
  document.querySelectorAll('.admin').forEach(x=>x.hidden=!isAdmin);
  if(isAdmin)document.body.dataset.admin='1';else delete document.body.dataset.admin;
- if(!m){if(live){sb.removeChannel(live);live=null}tripId=null;people=[];data={players:{},rounds:{},meta:{},courses:{},trip_courses:{},votes:{},trips:{},requests:{},date_options:{},date_votes:{},sim_requests:{}};render();return say(session?'':'Sign in to continue.')}
+ if(!m){if(live){sb.removeChannel(live);live=null}tripId=null;people=[];data={players:{},rounds:{},meta:{},courses:{},trip_courses:{},votes:{},trips:{},requests:{},date_options:{},date_votes:{},sim_requests:{},stays:{},stay_votes:{}};render();return say(session?'':'Sign in to continue.')}
  say('');await load();
  if(!live)live=sb.channel('golf').on('postgres_changes',{event:'*',schema:'public'},load).subscribe();
 }
 // Show the Home, Trip or Scores page based on the address after the #
 function route(){
- const page=['trip','scores'].includes(location.hash.slice(1))?location.hash.slice(1):'home';
+ const page=['trip','scores','profile'].includes(location.hash.slice(1))?location.hash.slice(1):'home';
  document.querySelectorAll('[data-page]').forEach(x=>x.hidden=x.dataset.page!=page);
  document.querySelectorAll('nav a').forEach(a=>a.hash=='#'+page?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
  scrollTo(0,0);
@@ -485,7 +501,7 @@ $('simWho').onchange=showSimHi;
 // Draw the simulation form and list of requests
 function renderSims(){
  const keep=$('simWho').value;
- $('simWho').innerHTML=Object.values(data.players).map(p=>`<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('');
+ $('simWho').innerHTML=Object.values(data.players).filter(p=>mine(p.id)).map(p=>`<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('');
  if(data.players[keep])$('simWho').value=keep;
  $('simList').innerHTML=Object.values(data.courses).filter(c=>c.holes==18).map(c=>`<option value="${esc(c.name)}">`).join('');
  $('sims').innerHTML=Object.values(data.sim_requests).sort((a,b)=>b.created.localeCompare(a.created)).map(q=>`<tr><td>${esc(data.players[q.player]?.name||'?')}<br><small>${esc(q.course)}</small></td><td>${q.status=='approved'?`<b>${+q.score}</b><br><small>handicap ${fmt(q.hi)}</small>`:esc(q.status)}${isAdmin&&q.status=='pending'?`<br><button data-yes="${esc(q.id)}" data-count="1">Approve and count</button> <button data-yes="${esc(q.id)}">Approve, fun only</button> <button data-nope="${esc(q.id)}">Reject</button>`:''}</td></tr>`).join('');
@@ -516,6 +532,67 @@ $('sims').onclick=async e=>{
  // Counting a simulation adds it to the player's rounds, marked as simulated
  if(b.dataset.count)await save('rounds','sim-'+key,{player:q.player,date:today(),holes:18,rating:q.rating,slope:q.slope,score:change.score,course:q.course,pcc:0,simulated:true});
  else await load();
+};
+// Draw the lodging tiles for the viewed trip, most votes first
+function renderStays(){
+ const votes=Object.values(data.stay_votes),n=k=>votes.filter(v=>v.stay==k).length,left=$('stays').scrollLeft;
+ $('stays').innerHTML=Object.values(data.stays).filter(x=>x.trip_id==tripId).sort((a,b)=>n(b.id)-n(a.id)).map(x=>`<div class="tile">${x.photo?`<img src="${esc(x.photo)}" alt="${esc(x.name)}" loading="lazy">`:'<div class="nophoto">🏠</div>'}<div class="in"><b>${esc(x.name)}</b><div>${esc(x.price||'')}</div><div class="mute">${esc(x.details||'')}</div><a href="${esc(x.url)}" target="_blank" rel="noopener">View listing ↗</a><button data-stay="${esc(x.id)}">${data.stay_votes[me+'|'+x.id]?'✓ Voted':'Vote'} · ${n(x.id)}</button>${isAdmin?`<button data-drop="${esc(x.id)}">Remove</button>`:''}</div></div>`).join('')||'<p class="mute">No places added yet.</p>';
+ $('stays').scrollLeft=left;
+}
+// Add or remove your vote; admins can remove a place with a second tap
+$('stays').onclick=e=>{
+ const b=e.target.closest('button');if(!b)return;
+ const {stay,drop}=b.dataset;
+ if(drop){if(b.textContent=='Tap again to remove')save('stays',drop,null);else b.textContent='Tap again to remove';return}
+ const key=me+'|'+stay;save('stay_votes',key,data.stay_votes[key]?null:{email:me,stay});
+};
+// Admin: add a listing (saving the same name again updates it)
+$('addStay').onclick=async()=>{
+ const name=$('sName').value.trim(),url=$('sUrl').value.trim();
+ if(!data.trips[tripId])return say('Save the trip first.');
+ if(!name||!url.startsWith('https://'))return say('Enter a name and a link that starts with https://');
+ const key=tripId+'|'+name.toLowerCase();
+ let photo=data.stays[key]?.photo||null;
+ const file=$('sPhoto').files[0];
+ if(file){
+  const path=id()+'.'+file.type.split('/')[1];
+  const {error}=await sb.storage.from('course-photos').upload(path,file);
+  if(error)return say('Photo didn’t upload: '+error.message);
+  photo=sb.storage.from('course-photos').getPublicUrl(path).data.publicUrl;
+ }
+ if(await save('stays',key,{trip_id:tripId,name,url,price:$('sPrice').value.trim(),details:$('sInfo').value.trim(),photo})){
+  for(const k of ['sName','sUrl','sPrice','sInfo','sPhoto'])$(k).value='';say('Place saved.')}
+};
+// Admins can act for anyone; everyone else only for their linked player
+const mine=p=>isAdmin||p==myPlayer;
+const playerOptions=(sel,blank)=>`<option value="">${blank}</option>`+Object.values(data.players).map(p=>`<option value="${esc(p.id)}"${p.id==sel?' selected':''}>${esc(p.name)}</option>`).join('');
+// Draw the profile page: linked player, every past round, and your votes for the chosen trip
+function renderProfile(){
+ const p=data.players[myPlayer];
+ $('pWho').textContent=me?me+(p?' · '+p.name+(calc(myPlayer).hi==null?'':' · app handicap '+fmt(calc(myPlayer).hi)):' · not linked to a player yet. Ask the admin.'):'';
+ if(document.activeElement!=$('pName'))$('pName').value=p?.name||'';
+ $('pSave').disabled=!p;
+ if(p)calc(myPlayer);
+ $('pRounds').innerHTML=Object.values(data.rounds).filter(r=>r.player==myPlayer).sort((a,b)=>b.date.localeCompare(a.date)).map(r=>`<tr><td>${esc(r.date)}<br><small>${esc(r.course||'')}, ${+r.holes} holes${r.simulated?', simulated':''}</small></td><td>${+r.score}<br><small>diff ${esc(r.diff??'')}</small></td></tr>`).join('')||'<tr><td>No rounds yet.</td></tr>';
+ const trips=history.filter(t=>data.trips[t]),keep=$('pTrip').value,show=trips.includes(keep)?keep:trips.includes(myTrip)?myTrip:trips[0];
+ $('pTrip').innerHTML=trips.map(t=>`<option value="${esc(t)}"${t==show?' selected':''}>${esc(data.trips[t].name||'Trip')}</option>`).join('');
+ const picks=(votes,key,items,label)=>Object.values(votes).filter(v=>v.email==me&&items[v[key]]?.trip_id==show).map(v=>esc(label(items[v[key]]))).join(', ')||'none';
+ const t=data.trips[show];
+ $('pVotes').innerHTML=t?`<p>${t.date?esc(t.date):'Date not set'}${t.lodging?' · '+esc(t.lodging):''}</p><p><b>Courses:</b> ${picks(data.votes,'course',data.trip_courses,c=>c.name)}</p><p><b>Dates:</b> ${picks(data.date_votes,'option',data.date_options,o=>nice(o.starts)+' – '+nice(o.ends))}</p><p><b>Lodging:</b> ${picks(data.stay_votes,'stay',data.stays,x=>x.name)}</p>`:'<p class="mute">No trips yet.</p>';
+}
+$('pTrip').onchange=renderProfile;
+// Change your display name
+$('pSave').onclick=async()=>{
+ const name=$('pName').value.trim();if(!name)return say('Enter a name.');
+ const {error}=await sb.from('players').update({name}).eq('id',myPlayer);
+ if(error)return say(error.message);
+ await load();say('Name saved.');
+};
+// Change your password
+$('pChange').onclick=async()=>{
+ const password=$('pPass').value;if(password.length<8)return say('Use at least 8 characters.');
+ const {error}=await sb.auth.updateUser({password});
+ $('pPass').value='';say(error?error.message:'Password changed.');
 };
 $('signout').onclick=()=>sb.auth.signOut();
 // Live-update subscription
